@@ -20,6 +20,8 @@ import {
 import { collection, query, orderBy, limit, doc } from "firebase/firestore"
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 
+const SHARED_AGENT_ID = "shared-agent-001"
+
 export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
   const { user, isUserLoading } = useUser()
@@ -45,15 +47,16 @@ export default function Home() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
 
   // Memoize shared data based on userProfile.agentAccountId
-  const sharedAccountId = userProfile?.agentAccountId || "shared-agent-001" // Default shared ID for prototype
+  // Only fetch agent data if userProfile exists and has an agentAccountId
+  const sharedAccountId = userProfile?.agentAccountId
 
   const agentRef = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !sharedAccountId) return null
     return doc(db, "agent_accounts", sharedAccountId)
   }, [db, sharedAccountId])
 
   const transactionsQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !sharedAccountId) return null
     return query(
       collection(db, "agent_accounts", sharedAccountId, "transactions"),
       orderBy("transactionDate", "desc"),
@@ -72,15 +75,16 @@ export default function Home() {
         email: user.email,
         name: user.displayName,
         role: "kasir", // Default role for new users
-        agentAccountId: "shared-agent-001" // Assign to the shared agent account
+        agentAccountId: SHARED_AGENT_ID // Assign to the shared agent account
       }
       setDocumentNonBlocking(doc(db, "users", user.uid), newUserProfile, { merge: true })
     }
   }, [user, userProfile, db, isProfileLoading])
 
   // Initialize shared agent account if it doesn't exist
+  // For prototype purposes, we allow initializing the shared account if user is logged in
   useEffect(() => {
-    if (user && db && !agentData && !isAgentLoading) {
+    if (user && db && sharedAccountId && !agentData && !isAgentLoading) {
       setDocumentNonBlocking(doc(db, "agent_accounts", sharedAccountId), {
         id: sharedAccountId,
         name: "Agen Emerald Utama",
@@ -91,7 +95,7 @@ export default function Home() {
     }
   }, [user, agentData, db, isAgentLoading, sharedAccountId])
 
-  if (isUserLoading || isProfileLoading || (user && isAgentLoading)) {
+  if (isUserLoading || isProfileLoading || (user && userProfile && isAgentLoading)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#121212]">
         <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />

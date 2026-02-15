@@ -16,30 +16,30 @@ export function BalanceCard({ total, cashBalance, digitalBalance }: BalanceCardP
   }
 
   return (
-    <div className="bg-[#00695c] rounded-[2.5rem] p-7 text-white shadow-2xl relative overflow-hidden">
-      {/* Settings Icon */}
-      <button className="absolute top-6 right-6 p-2 bg-white/10 rounded-xl backdrop-blur-md">
-        <Settings className="w-5 h-5 opacity-80" />
+    <div className="bg-[#00695c] rounded-[2rem] p-5 text-white shadow-2xl relative overflow-hidden">
+      {/* Settings Icon - Positioned smaller */}
+      <button className="absolute top-4 right-4 p-1.5 bg-white/10 rounded-lg backdrop-blur-md">
+        <Settings className="w-4 h-4 opacity-80" />
       </button>
 
-      <div className="space-y-6">
+      <div className="space-y-3">
         <div>
-          <p className="text-[10px] font-bold opacity-70 tracking-widest uppercase mb-1">Saldo Agen Emerald</p>
-          <h3 className="text-4xl font-bold tracking-tight">
+          <p className="text-[9px] font-bold opacity-70 tracking-widest uppercase mb-0.5">Saldo Agen Emerald</p>
+          <h3 className="text-2xl font-bold tracking-tight">
             {formatCurrency(total)}
           </h3>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-2">
+        <div className="grid grid-cols-2 gap-2.5">
           {/* Cash Sub-card */}
-          <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/5">
-            <p className="text-[8px] font-bold opacity-60 uppercase tracking-widest mb-1">Kas Tunai</p>
-            <p className="text-[13px] font-bold">Rp {formatCurrency(cashBalance)}</p>
+          <div className="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/5 flex flex-col justify-center">
+            <p className="text-[7px] font-bold opacity-60 uppercase tracking-widest mb-0.5">Kas Tunai</p>
+            <p className="text-[11px] font-bold leading-none">Rp {formatCurrency(cashBalance)}</p>
           </div>
           {/* Digital Sub-card */}
-          <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/5">
-            <p className="text-[8px] font-bold opacity-60 uppercase tracking-widest mb-1">Total Digital</p>
-            <p className="text-[13px] font-bold">Rp {formatCurrency(digitalBalance)}</p>
+          <div className="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/5 flex flex-col justify-center">
+            <p className="text-[7px] font-bold opacity-60 uppercase tracking-widest mb-0.5">Total Digital</p>
+            <p className="text-[11px] font-bold leading-none">Rp {formatCurrency(digitalBalance)}</p>
           </div>
         </div>
       </div>

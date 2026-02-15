@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -55,15 +54,15 @@ export default function Home() {
   }, [db, user])
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
 
-  // Query to count existing admins
+  // Query to count existing admins - Only run when user is signed in to avoid permission error
   const adminsQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !user) return null
     return query(
       collection(db, "users"),
       where("agentAccountId", "==", SHARED_AGENT_ID),
       where("role", "==", "admin")
     )
-  }, [db])
+  }, [db, user])
   const { data: existingAdmins } = useCollection(adminsQuery)
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
@@ -135,16 +134,29 @@ export default function Home() {
           <ShieldCheck className="w-10 h-10 text-white" />
         </div>
         <h1 className="text-3xl font-bold mb-2">BriCashFlow</h1>
-        <p className="text-muted-foreground mb-12 max-w-xs text-sm">
+        <p className="text-muted-foreground mb-8 max-w-xs text-sm leading-relaxed">
           Manajemen Kas Bersama Agen BRILink. Silakan login untuk melanjutkan.
         </p>
-        <Button 
-          onClick={handleGoogleLogin}
-          className="w-full h-14 bg-white text-black hover:bg-white/90 rounded-2xl font-bold flex items-center justify-center gap-3 text-lg"
-        >
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
-          Login dengan Google
-        </Button>
+        
+        <div className="w-full max-w-xs space-y-6">
+          <Button 
+            onClick={handleGoogleLogin}
+            className="w-full h-14 bg-white text-black hover:bg-white/90 rounded-2xl font-bold flex items-center justify-center gap-3 text-lg"
+          >
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
+            Login dengan Google
+          </Button>
+
+          <div className="p-4 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
+            <div className="flex items-center gap-2 text-yellow-500 mb-1">
+              <AlertCircle className="w-4 h-4" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Penting</span>
+            </div>
+            <p className="text-[10px] text-muted-foreground leading-relaxed">
+              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method) agar tombol di atas berfungsi.
+            </p>
+          </div>
+        </div>
       </div>
     )
   }

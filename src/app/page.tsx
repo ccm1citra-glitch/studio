@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -17,18 +18,18 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#121212] text-white pb-24">
-      {/* Header / Greeting */}
-      <header className="px-6 pt-10 pb-4 flex justify-between items-start">
+      {/* Header / Greeting - Sticky and Compact */}
+      <header className="sticky top-0 z-50 px-6 py-4 flex justify-between items-center bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
         <div>
           <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">Selamat Malam,</p>
-          <h1 className="text-xl font-bold mt-1">User Device</h1>
+          <h1 className="text-lg font-bold">User Device</h1>
         </div>
-        <button className="p-3 bg-[#1e1e1e] rounded-2xl text-yellow-500 shadow-lg">
+        <button className="p-2.5 bg-[#1e1e1e] rounded-xl text-yellow-500 shadow-lg active:scale-95 transition-transform">
           <Sun className="w-5 h-5 fill-current" />
         </button>
       </header>
 
-      <main className="flex-1 space-y-8">
+      <main className="flex-1 space-y-8 pt-6">
         {/* Emerald Balance Card */}
         <section className="px-5">
           <BalanceCard 

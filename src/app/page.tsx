@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -46,9 +45,8 @@ export default function Home() {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
 
-  // Memoize shared data based on userProfile.agentAccountId
-  // Only fetch agent data if userProfile exists and has an agentAccountId
-  const sharedAccountId = userProfile?.agentAccountId
+  // Memoize shared data based on userProfile.agentAccountId or fallback for initialization
+  const sharedAccountId = userProfile?.agentAccountId || (user ? SHARED_AGENT_ID : null)
 
   const agentRef = useMemoFirebase(() => {
     if (!db || !sharedAccountId) return null
@@ -74,15 +72,14 @@ export default function Home() {
         id: user.uid,
         email: user.email,
         name: user.displayName,
-        role: "kasir", // Default role for new users
-        agentAccountId: SHARED_AGENT_ID // Assign to the shared agent account
+        role: "admin", // Default to admin for prototype accessibility
+        agentAccountId: SHARED_AGENT_ID
       }
       setDocumentNonBlocking(doc(db, "users", user.uid), newUserProfile, { merge: true })
     }
   }, [user, userProfile, db, isProfileLoading])
 
   // Initialize shared agent account if it doesn't exist
-  // For prototype purposes, we allow initializing the shared account if user is logged in
   useEffect(() => {
     if (user && db && sharedAccountId && !agentData && !isAgentLoading) {
       setDocumentNonBlocking(doc(db, "agent_accounts", sharedAccountId), {
@@ -95,7 +92,7 @@ export default function Home() {
     }
   }, [user, agentData, db, isAgentLoading, sharedAccountId])
 
-  if (isUserLoading || isProfileLoading || (user && userProfile && isAgentLoading)) {
+  if (isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#121212]">
         <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />

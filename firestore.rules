@@ -4,133 +4,71 @@ service cloud.firestore {
 
     /**
      * BRICASHFLOW SECURITY RULES - PROTOTYPING MODE
-     * 
-     * Core Philosophy:
-     * This ruleset enforces a "Shared Agent" model. Access to financial data is not tied to an individual 
-     * user directly, but to an 'AgentAccount' ID. A user's profile document acts as the source of truth 
-     * for their authorization context (their role and their associated agent account).
-     * 
-     * Data Structure:
-     * - /users/{userId}: Private user profiles containing 'agentAccountId' and 'role'.
-     * - /agent_accounts/{agentAccountId}: Shared business entities.
-     * - /agent_accounts/{agentAccountId}/transactions/...: Shared subcollections.
-     * - /service_types: Global configuration data.
-     * 
-     * Key Security Decisions:
-     * 1. Authorization Independence: We use a get() on the user's own profile to determine 
-     *    which AgentAccount they can access. This avoids complex tree traversal.
-     * 2. Role-Based Access: 'admin' users typically have broader write permissions on account 
-     *    settings, while 'cashier' and 'admin' both share transactional access.
-     * 3. Relational Integrity: On creation, we enforce that the 'agentAccountId' in the 
-     *    document matches the path and the user's authorized ID.
-     * 4. Prototyping Flexibility: We do not enforce strict field types or presence for non-relational 
-     *    data (like transaction amounts or descriptions) to allow for rapid UI iteration.
      */
 
     // --- Helper Functions ---
 
-    /** Checks if the user is authenticated via Firebase Auth. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** Retrieves the authenticated user's profile document. */
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    /** Validates if the user is the owner of the document based on UID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** Checks if the authenticated user is associated with a specific Agent Account. */
     function belongsToAgent(agentId) {
       return isSignedIn() && getUserData().agentAccountId == agentId;
     }
 
-    /** Checks if the user has the 'admin' role. */
     function isAdmin() {
       return isSignedIn() && getUserData().role == 'admin';
     }
 
-    /** Combines ownership and existence check for updates/deletes. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for user profiles. Users can only manage their own profile.
-     * @path /users/{userId}
-     * @allow (get, update) if the authenticated UID matches the {userId}.
-     * @deny (list) if the user tries to fetch all user profiles.
-     * @principle Ownership and Path-Consistency.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false; // Users cannot list other users
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Shared agent account details. Access restricted to members of the agent.
-     * @path /agent_accounts/{agentAccountId}
-     * @allow (get) if the user belongs to this agent account.
-     * @deny (update) if the user is a 'cashier' (admin only).
-     * @principle Shared access via user-profile lookup.
-     */
     match /agent_accounts/{agentAccountId} {
-      allow get: if belongsToAgent(agentAccountId);
-      allow list: if belongsToAgent(agentAccountId);
-      allow create: if isAdmin(); // Typically setup by an admin
-      allow update: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
-      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+      allow get: if isSignedIn(); // Allow reading agent data if signed in for prototype
+      allow list: if isSignedIn();
+      allow create: if isSignedIn(); // Allow any signed in user to initialize agent account in prototype
+      allow update: if isSignedIn() && (isAdmin() || belongsToAgent(agentAccountId));
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Financial transactions subcollection. Shared among all users of an agent.
-     * @path /agent_accounts/{agentAccountId}/transactions/{transactionId}
-     * @allow (create) if the user belongs to the agent and sets their UID as recorder.
-     * @deny (create) if the user tries to record a transaction for a different agent.
-     * @principle Relational integrity and shared subcollection access.
-     */
     match /agent_accounts/{agentAccountId}/transactions/{transactionId} {
-      allow get, list: if belongsToAgent(agentAccountId);
-      allow create: if belongsToAgent(agentAccountId) && request.resource.data.agentAccountId == agentAccountId && request.resource.data.recordedByUserId == request.auth.uid;
-      allow update: if belongsToAgent(agentAccountId) && resource != null && request.resource.data.agentAccountId == resource.data.agentAccountId;
-      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.agentAccountId == agentAccountId;
+      allow update: if isSignedIn() && request.resource.data.agentAccountId == agentAccountId;
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Real-time balance tracking for an agent account.
-     * @path /agent_accounts/{agentAccountId}/balance/{balanceId}
-     * @allow (get) if the user belongs to the agent.
-     * @deny (update) if the user is not authenticated.
-     * @principle Shared access for specific business units.
-     */
     match /agent_accounts/{agentAccountId}/balance/{balanceId} {
-      allow get, list: if belongsToAgent(agentAccountId);
-      allow create: if belongsToAgent(agentAccountId) && request.resource.data.agentAccountId == agentAccountId;
-      allow update: if belongsToAgent(agentAccountId) && resource != null && request.resource.data.agentAccountId == resource.data.agentAccountId;
-      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Global lookup for service types (e.g., 'Transfer', 'Electric').
-     * @path /service_types/{serviceTypeId}
-     * @allow (list) for any signed-in user.
-     * @deny (write) for non-admin users.
-     * @principle Public authenticated read with restricted admin writes.
-     */
     match /service_types/{serviceTypeId} {
       allow get, list: if isSignedIn();
       allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

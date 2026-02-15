@@ -1,271 +1,46 @@
+
 {
   "entities": {
     "AgentAccount": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "AgentAccount",
       "type": "object",
-      "description": "Represents a single Brilink agent's financial account, which multiple users (admins, cashiers) can manage. All financial data (transactions, balances) are tied to this account.",
+      "description": "Akun agen utama yang digunakan bersama oleh beberapa user.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the AgentAccount entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the Brilink agent account (e.g., 'Brilink Store A', 'Agent Budi')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description or additional details for the agent account."
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "totalBalance": { "type": "number" }
       },
-      "required": [
-        "id",
-        "name"
-      ]
+      "required": ["id", "name"]
     },
     "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents an individual user (admin or cashier) who can access and manage an AgentAccount. Authentication is handled externally.",
+      "description": "Profil user dengan role tertentu.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "agentAccountId": {
-          "type": "string",
-          "description": "Reference to the AgentAccount this user is associated with. (Relationship: AgentAccount 1:N User)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The full name of the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the user, typically from the external authentication system.",
-          "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "description": "The role of the user within the application (e.g., 'admin', 'cashier')."
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the user account (e.g., 'active', 'inactive', 'suspended')."
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "kasir"] },
+        "agentAccountId": { "type": "string" }
       },
-      "required": [
-        "id",
-        "agentAccountId",
-        "name",
-        "email",
-        "role"
-      ]
-    },
-    "ServiceType": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ServiceType",
-      "type": "object",
-      "description": "Defines the types of Brilink services available for categorizing financial transactions.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the ServiceType entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the Brilink service (e.g., 'Transfer Dana', 'Pembayaran Listrik')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the service type."
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ]
-    },
-    "Transaction": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Transaction",
-      "type": "object",
-      "description": "Records an individual financial transaction (income or expense) for an AgentAccount.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Transaction entity."
-        },
-        "agentAccountId": {
-          "type": "string",
-          "description": "Reference to the AgentAccount this transaction belongs to. (Relationship: AgentAccount 1:N Transaction)"
-        },
-        "recordedByUserId": {
-          "type": "string",
-          "description": "Reference to the User who recorded this transaction. (Relationship: User 1:N Transaction)"
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of transaction, either 'income' or 'expense'."
-        },
-        "amount": {
-          "type": "number",
-          "description": "The monetary amount of the transaction."
-        },
-        "transactionDate": {
-          "type": "string",
-          "description": "The date and time when the transaction occurred or was recorded.",
-          "format": "date-time"
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description or note about the transaction."
-        },
-        "serviceTypeId": {
-          "type": "string",
-          "description": "Reference to the ServiceType that categorizes this transaction. (Relationship: ServiceType 1:N Transaction)"
-        }
-      },
-      "required": [
-        "id",
-        "agentAccountId",
-        "recordedByUserId",
-        "type",
-        "amount",
-        "transactionDate",
-        "serviceTypeId"
-      ]
-    },
-    "Balance": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Balance",
-      "type": "object",
-      "description": "Tracks the current cash and wallet balances for a specific AgentAccount.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Balance entity."
-        },
-        "agentAccountId": {
-          "type": "string",
-          "description": "Reference to the AgentAccount whose balances are being tracked. (Relationship: AgentAccount 1:1 Balance)"
-        },
-        "cashBalance": {
-          "type": "number",
-          "description": "The current cash balance for the agent account."
-        },
-        "walletBalance": {
-          "type": "number",
-          "description": "The current digital wallet balance for the agent account."
-        },
-        "lastUpdated": {
-          "type": "string",
-          "description": "The date and time when the balances were last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "agentAccountId",
-        "cashBalance",
-        "walletBalance",
-        "lastUpdated"
-      ]
+      "required": ["id", "email", "role", "agentAccountId"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["google", "password"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores individual user profiles, including their associated agentAccountId and role ('admin' or 'cashier'). This document is private to the user (identified by {userId} matching request.auth.uid) and is critical for authorization checks for other collections."
-        }
-      },
-      {
-        "path": "/agent_accounts/{agentAccountId}",
-        "definition": {
-          "entityName": "AgentAccount",
-          "schema": {
-            "$ref": "#/backend/entities/AgentAccount"
-          },
-          "description": "Represents a single Brilink agent's financial account. Access requires the user's 'agentAccountId' (from their user profile) to match the '{agentAccountId}' in the path. No direct member map is stored here as membership is managed via the /users collection.",
-          "params": [
-            {
-              "name": "agentAccountId",
-              "description": "The unique identifier for the AgentAccount."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/service_types/{serviceTypeId}",
-        "definition": {
-          "entityName": "ServiceType",
-          "schema": {
-            "$ref": "#/backend/entities/ServiceType"
-          },
-          "description": "A global lookup table defining available Brilink service types. Readable by all authenticated users. Write access is typically restricted to administrators.",
-          "params": [
-            {
-              "name": "serviceTypeId",
-              "description": "The unique identifier for the ServiceType."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/agent_accounts/{agentAccountId}/transactions/{transactionId}",
-        "definition": {
-          "entityName": "Transaction",
-          "schema": {
-            "$ref": "#/backend/entities/Transaction"
-          },
-          "description": "Records individual financial transactions for a specific agent account. Access is granted if the user's 'agentAccountId' (from their profile) matches the '{agentAccountId}' in the path. Includes denormalized 'agentAccountId' and 'recordedByUserId' for robust authorization.",
-          "params": [
-            {
-              "name": "agentAccountId",
-              "description": "The unique identifier of the parent AgentAccount."
-            },
-            {
-              "name": "transactionId",
-              "description": "The unique identifier for the Transaction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/agent_accounts/{agentAccountId}/balance/{balanceId}",
-        "definition": {
-          "entityName": "Balance",
-          "schema": {
-            "$ref": "#/backend/entities/Balance"
-          },
-          "description": "Tracks the current cash and wallet balances for a specific agent account. There will typically be a single Balance document per AgentAccount. Access is granted if the user's 'agentAccountId' (from their profile) matches the '{agentAccountId}' in the path. Includes denormalized 'agentAccountId' for robust authorization.",
-          "params": [
-            {
-              "name": "agentAccountId",
-              "description": "The unique identifier of the parent AgentAccount."
-            },
-            {
-              "name": "balanceId",
-              "description": "The unique identifier for the Balance document (e.g., 'current')."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed with a strong emphasis on Authorization Independence and adherence to QAPs (Queries Are Not Filters) to ensure security, scalability, and debuggability. The core principle driving this design is denormalization of authorization context and clear structural segregation.\n\n1.  **Authorization Independence & Denormalization:**\n    *   **User Roles and Agent Account Association:** Instead of relying on a parent `AgentAccount` document to define user roles or membership, each `User` document (at `/users/{userId}`) explicitly stores the `agentAccountId` they belong to and their `role` (`admin` or `cashier`). When a user attempts to access an `AgentAccount` or any of its subcollections (like `transactions` or `balance`), the security rules will perform a single, efficient `get()` operation on the *user's own document* (`/users/$(request.auth.uid)`) to retrieve their `agentAccountId` and `role`. This eliminates complex, non-atomic `get()` calls across different parent documents, which would otherwise break atomic operations like batched writes or transactions.\n    *   **Path-Based Authorization:** For `Transaction` and `Balance` subcollections, the `agentAccountId` is included directly in the path (`/agent_accounts/{agentAccountId}/...`). The documents themselves also include `agentAccountId` and `recordedByUserId` (for Transactions). This denormalization ensures that authorization checks for these documents only require comparing the path parameter `{agentAccountId}` with the `agentAccountId` stored in the user's own profile, and the `recordedByUserId` in the document with `request.auth.uid`. No parent `get()` calls are needed beyond the user's own profile.\n\n2.  **QAPs (Queries Are Not Filters) & Structural Segregation:**\n    *   **Homogeneous Security Posture:** Collections are designed such that all documents within a given path share the same security requirements.\n        *   `/service_types`: This is a global lookup table, accessible (read-only) by all authenticated users. It has a single, consistent security posture, making `list` operations trivial to secure (simply check `request.auth != null`).\n        *   `/users/{userId}`: Each user document is private, only accessible by `request.auth.uid`. This ensures QAPs are met as users only query their own specific document.\n        *   `/agent_accounts/{agentAccountId}/transactions`: This subcollection only contains transactions for a *specific* `agentAccountId`. Security rules will enforce that `request.auth.uid`'s `agentAccountId` (obtained from their `/users/{userId}` profile) matches the `{agentAccountId}` in the path. This guarantees that `list` queries on this path will only return transactions for the agent account the user is authorized for, thus preventing security rule filtering of query results.\n        *   `/agent_accounts/{agentAccountId}/balance`: Similarly, this path is specific to one `agentAccountId`, ensuring that `list` operations (though typically not used for a 1:1 balance document) are inherently secure.\n\nBy following these principles, the system ensures that security rules are straightforward to write, robust against misuse, and efficient to execute, providing a solid foundation for the BriCashFlow application."
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Data profil user."
+    },
+    "/agent_accounts/{agentAccountId}": {
+      "schema": "AgentAccount",
+      "description": "Data akun agen bersama."
+    },
+    "/agent_accounts/{agentAccountId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Data transaksi bersama."
+    }
   }
 }

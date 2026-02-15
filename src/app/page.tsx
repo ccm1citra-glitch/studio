@@ -6,17 +6,19 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Sun, Loader2 } from "lucide-react"
+import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { 
   useUser, 
   useFirestore, 
   useCollection, 
+  useDoc,
   useMemoFirebase,
-  initiateAnonymousSignIn,
   useAuth,
   setDocumentNonBlocking
 } from "@/firebase"
 import { collection, query, orderBy, limit, doc } from "firebase/firestore"
+import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
@@ -24,51 +26,98 @@ export default function Home() {
   const db = useFirestore()
   const auth = useAuth()
 
-  // Auto sign-in if not authenticated
-  useEffect(() => {
-    if (!isUserLoading && !user && auth) {
-      initiateAnonymousSignIn(auth)
+  // Google Login Handler
+  const handleGoogleLogin = async () => {
+    const provider = new GoogleAuthProvider()
+    try {
+      await signInWithPopup(auth, provider)
+    } catch (error) {
+      console.error("Login failed:", error)
     }
-  }, [user, isUserLoading, auth])
+  }
 
-  // Memoize collections/queries
-  const accountsQuery = useMemoFirebase(() => {
+  // Fetch User Profile to get Shared Agent ID
+  const userRef = useMemoFirebase(() => {
     if (!db || !user) return null
-    return collection(db, "users", user.uid, "accounts")
+    return doc(db, "users", user.uid)
   }, [db, user])
+  
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
+
+  // Memoize shared data based on userProfile.agentAccountId
+  const sharedAccountId = userProfile?.agentAccountId || "shared-agent-001" // Default shared ID for prototype
+
+  const agentRef = useMemoFirebase(() => {
+    if (!db) return null
+    return doc(db, "agent_accounts", sharedAccountId)
+  }, [db, sharedAccountId])
 
   const transactionsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db) return null
     return query(
-      collection(db, "users", user.uid, "transactions"),
+      collection(db, "agent_accounts", sharedAccountId, "transactions"),
       orderBy("transactionDate", "desc"),
       limit(5)
     )
-  }, [db, user])
+  }, [db, sharedAccountId])
 
-  const { data: accounts, isLoading: isAccountsLoading } = useCollection(accountsQuery)
+  const { data: agentData, isLoading: isAgentLoading } = useDoc(agentRef)
   const { data: transactions, isLoading: isTransactionsLoading } = useCollection(transactionsQuery)
 
-  // Calculate balances
-  const cashBalance = accounts?.find(a => a.id === 'cash')?.balance || 0
-  const digitalBalance = accounts?.find(a => a.id === 'digital')?.balance || 0
-  const totalBalance = cashBalance + digitalBalance
-
-  // Initialize accounts if they don't exist
+  // Initialize profile if new user
   useEffect(() => {
-    if (user && db && accounts && accounts.length === 0 && !isAccountsLoading) {
-      const cashRef = doc(db, "users", user.uid, "accounts", "cash")
-      const digitalRef = doc(db, "users", user.uid, "accounts", "digital")
-      
-      setDocumentNonBlocking(cashRef, { id: 'cash', name: 'Kas Tunai', balance: 0, type: 'Cash Account' }, { merge: true })
-      setDocumentNonBlocking(digitalRef, { id: 'digital', name: 'Digital Wallet', balance: 0, type: 'Digital Wallet' }, { merge: true })
+    if (user && db && !userProfile && !isProfileLoading) {
+      const newUserProfile = {
+        id: user.uid,
+        email: user.email,
+        name: user.displayName,
+        role: "kasir", // Default role for new users
+        agentAccountId: "shared-agent-001" // Assign to the shared agent account
+      }
+      setDocumentNonBlocking(doc(db, "users", user.uid), newUserProfile, { merge: true })
     }
-  }, [user, accounts, db, isAccountsLoading])
+  }, [user, userProfile, db, isProfileLoading])
 
-  if (isUserLoading || (user && isAccountsLoading)) {
+  // Initialize shared agent account if it doesn't exist
+  useEffect(() => {
+    if (user && db && !agentData && !isAgentLoading) {
+      setDocumentNonBlocking(doc(db, "agent_accounts", sharedAccountId), {
+        id: sharedAccountId,
+        name: "Agen Emerald Utama",
+        cashBalance: 5250000,
+        digitalBalance: 20300000,
+        totalBalance: 25550000
+      }, { merge: true })
+    }
+  }, [user, agentData, db, isAgentLoading, sharedAccountId])
+
+  if (isUserLoading || isProfileLoading || (user && isAgentLoading)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#121212]">
         <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />
+      </div>
+    )
+  }
+
+  // Login Screen
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white text-center">
+        <div className="w-20 h-20 bg-[#00695c] rounded-3xl flex items-center justify-center mb-8 shadow-2xl">
+          <ShieldCheck className="w-10 h-10 text-white" />
+        </div>
+        <h1 className="text-3xl font-bold mb-2">BriCashFlow</h1>
+        <p className="text-muted-foreground mb-12 max-w-xs text-sm">
+          Aplikasi Manajemen Kas Khusus Agen BRILink. Silakan login untuk mengelola kas bersama tim Anda.
+        </p>
+        <Button 
+          onClick={handleGoogleLogin}
+          className="w-full h-14 bg-white text-black hover:bg-white/90 rounded-2xl font-bold flex items-center justify-center gap-3 text-lg"
+        >
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
+          Login dengan Google
+        </Button>
+        <p className="mt-8 text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Secure and Shared Workspace</p>
       </div>
     )
   }
@@ -77,24 +126,41 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-[#121212] text-white pb-24">
       {/* Header */}
       <header className="sticky top-0 z-50 px-6 py-4 flex justify-between items-center bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
-        <div>
-          <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">Selamat Malam,</p>
-          <h1 className="text-lg font-bold truncate max-w-[200px]">
-            {user?.isAnonymous ? 'Agen Baru' : (user?.displayName || 'User Device')}
-          </h1>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#00bfa5] to-[#00695c] flex items-center justify-center border-2 border-white/10">
+            {userProfile?.role === 'admin' ? <ShieldCheck className="w-5 h-5" /> : <UserIcon className="w-5 h-5" />}
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">
+                {userProfile?.role === 'admin' ? 'Administrator' : 'Kasir'}
+              </span>
+            </div>
+            <h1 className="text-sm font-bold truncate max-w-[150px]">
+              {user.displayName}
+            </h1>
+          </div>
         </div>
-        <button className="p-2.5 bg-[#1e1e1e] rounded-xl text-yellow-500 shadow-lg active:scale-95 transition-transform">
-          <Sun className="w-5 h-5 fill-current" />
-        </button>
+        <div className="flex gap-2">
+          <button 
+            onClick={() => signOut(auth)}
+            className="p-2.5 bg-[#1e1e1e] rounded-xl text-red-400 border border-white/5 active:scale-95 transition-transform"
+          >
+            <LogIn className="w-5 h-5 rotate-180" />
+          </button>
+          <button className="p-2.5 bg-[#1e1e1e] rounded-xl text-yellow-500 border border-white/5 shadow-lg active:scale-95 transition-transform">
+            <Sun className="w-5 h-5 fill-current" />
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 space-y-8 pt-6">
-        {/* Balance Card */}
+        {/* Balance Card - Data from AgentAccount */}
         <section className="px-5">
           <BalanceCard 
-            total={totalBalance}
-            cashBalance={cashBalance} 
-            digitalBalance={digitalBalance} 
+            total={agentData?.totalBalance || 0}
+            cashBalance={agentData?.cashBalance || 0} 
+            digitalBalance={agentData?.digitalBalance || 0} 
           />
         </section>
 

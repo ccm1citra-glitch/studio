@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -5,28 +6,30 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Sun, Moon, Loader2 } from "lucide-react"
+import { Sun, Loader2 } from "lucide-react"
 import { 
   useUser, 
   useFirestore, 
   useCollection, 
   useMemoFirebase,
-  initiateAnonymousSignIn 
+  initiateAnonymousSignIn,
+  useAuth,
+  setDocumentNonBlocking
 } from "@/firebase"
-import { collection, query, orderBy, limit, doc, setDoc } from "firebase/firestore"
+import { collection, query, orderBy, limit, doc } from "firebase/firestore"
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
+  const auth = useAuth()
 
   // Auto sign-in if not authenticated
   useEffect(() => {
-    if (!isUserLoading && !user && db) {
-      const auth = require('firebase/auth').getAuth()
+    if (!isUserLoading && !user && auth) {
       initiateAnonymousSignIn(auth)
     }
-  }, [user, isUserLoading, db])
+  }, [user, isUserLoading, auth])
 
   // Memoize collections/queries
   const accountsQuery = useMemoFirebase(() => {
@@ -53,14 +56,14 @@ export default function Home() {
 
   // Initialize accounts if they don't exist
   useEffect(() => {
-    if (user && accounts && accounts.length === 0) {
+    if (user && db && accounts && accounts.length === 0 && !isAccountsLoading) {
       const cashRef = doc(db, "users", user.uid, "accounts", "cash")
       const digitalRef = doc(db, "users", user.uid, "accounts", "digital")
       
-      setDoc(cashRef, { id: 'cash', name: 'Kas Tunai', balance: 0, type: 'Cash Account' }, { merge: true })
-      setDoc(digitalRef, { id: 'digital', name: 'Digital Wallet', balance: 0, type: 'Digital Wallet' }, { merge: true })
+      setDocumentNonBlocking(cashRef, { id: 'cash', name: 'Kas Tunai', balance: 0, type: 'Cash Account' }, { merge: true })
+      setDocumentNonBlocking(digitalRef, { id: 'digital', name: 'Digital Wallet', balance: 0, type: 'Digital Wallet' }, { merge: true })
     }
-  }, [user, accounts, db])
+  }, [user, accounts, db, isAccountsLoading])
 
   if (isUserLoading || (user && isAccountsLoading)) {
     return (
@@ -98,7 +101,7 @@ export default function Home() {
         {/* Layanan Keagenan Section */}
         <section className="px-6 space-y-4">
           <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase px-1">Layanan Keagenan</h2>
-          <QuickActions userId={user?.uid} />
+          <QuickActions />
         </section>
 
         {/* PPOB & Billers Section */}

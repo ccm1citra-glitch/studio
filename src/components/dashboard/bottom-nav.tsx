@@ -1,6 +1,6 @@
 "use client"
 
-import { Home, History, PieChart, User } from "lucide-react"
+import { Home, ArrowLeftRight, QrCode, Clock, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface BottomNavProps {
@@ -9,32 +9,59 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
-  const tabs = [
-    { id: 'home', label: 'Beranda', icon: Home },
-    { id: 'history', label: 'Riwayat', icon: History },
-    { id: 'reports', label: 'Laporan', icon: PieChart },
-    { id: 'profile', label: 'Profil', icon: User },
-  ]
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-border flex justify-around items-center h-16 pb-safe px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-      {tabs.map((tab) => {
-        const Icon = tab.icon
-        const isActive = activeTab === tab.id
-        return (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors",
-              isActive ? "text-primary" : "text-muted-foreground"
-            )}
-          >
-            <Icon className={cn("w-5 h-5", isActive && "fill-primary/20")} />
-            <span className="text-[10px] font-medium">{tab.label}</span>
-          </button>
-        )
-      })}
-    </nav>
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#121212]/95 backdrop-blur-xl border-t border-white/5 h-20 px-4 flex items-center justify-between pb-safe">
+      <NavItem 
+        id="home" 
+        icon={Home} 
+        label="Home" 
+        isActive={activeTab === 'home'} 
+        onClick={() => setActiveTab('home')} 
+      />
+      <NavItem 
+        id="layanan" 
+        icon={ArrowLeftRight} 
+        label="Layanan" 
+        isActive={activeTab === 'layanan'} 
+        onClick={() => setActiveTab('layanan')} 
+      />
+      
+      {/* Central QR Button */}
+      <div className="relative -top-5">
+        <button className="w-16 h-16 bg-[#00bfa5] rounded-full flex items-center justify-center shadow-[0_8px_20px_rgba(0,191,165,0.4)] border-4 border-[#121212] active:scale-90 transition-transform">
+          <QrCode className="w-8 h-8 text-white" />
+        </button>
+      </div>
+
+      <NavItem 
+        id="mutasi" 
+        icon={Clock} 
+        label="Mutasi" 
+        isActive={activeTab === 'mutasi'} 
+        onClick={() => setActiveTab('mutasi')} 
+      />
+      <NavItem 
+        id="akun" 
+        icon={User} 
+        label="Akun" 
+        isActive={activeTab === 'akun'} 
+        onClick={() => setActiveTab('akun')} 
+      />
+    </div>
+  )
+}
+
+function NavItem({ id, icon: Icon, label, isActive, onClick }: any) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center justify-center w-16 h-full space-y-1 transition-colors",
+        isActive ? "text-[#00bfa5]" : "text-muted-foreground"
+      )}
+    >
+      <Icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
+      <span className="text-[10px] font-bold">{label}</span>
+    </button>
   )
 }

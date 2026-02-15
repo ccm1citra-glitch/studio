@@ -3,128 +3,134 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * CORE PHILOSOPHY
-     * This ruleset enforces a strict user-ownership model for all financial data (Accounts and Transactions) 
-     * while providing a global, read-only lookup for service categories. Access is strictly tied to 
-     * the Firebase Authentication UID.
-     *
-     * DATA STRUCTURE
-     * - /users/{userId}/accounts/{accountId}: User-specific financial accounts.
-     * - /users/{userId}/transactions/{transactionId}: User-specific income/expense records.
-     * - /service_types/{serviceTypeId}: Global system-wide service categories.
-     *
-     * KEY SECURITY DECISIONS
-     * 1. Path-Based Authorization: By nesting user data under `/users/{userId}`, we use the path wildcard 
-     *    as the source of truth for ownership, eliminating the need for expensive get() calls.
-     * 2. Structural Segregation: Private financial data is separated from global configuration (ServiceTypes).
-     * 3. Read-Only Global Data: ServiceTypes are accessible to any signed-in user but cannot be modified 
-     *    by clients, ensuring system integrity.
-     * 4. Immutable Relationships: Once a transaction is linked to an account or service type, that 
-     *    linkage is made immutable to prevent data corruption via malicious updates.
-     *
-     * PROTOTYPING MODE
-     * Rules focus on robust authorization and relational integrity (foreign keys) but allow 
-     * flexibility in the specific content/fields of the data entities.
+     * BRICASHFLOW SECURITY RULES - PROTOTYPING MODE
+     * 
+     * Core Philosophy:
+     * This ruleset enforces a "Shared Agent" model. Access to financial data is not tied to an individual 
+     * user directly, but to an 'AgentAccount' ID. A user's profile document acts as the source of truth 
+     * for their authorization context (their role and their associated agent account).
+     * 
+     * Data Structure:
+     * - /users/{userId}: Private user profiles containing 'agentAccountId' and 'role'.
+     * - /agent_accounts/{agentAccountId}: Shared business entities.
+     * - /agent_accounts/{agentAccountId}/transactions/...: Shared subcollections.
+     * - /service_types: Global configuration data.
+     * 
+     * Key Security Decisions:
+     * 1. Authorization Independence: We use a get() on the user's own profile to determine 
+     *    which AgentAccount they can access. This avoids complex tree traversal.
+     * 2. Role-Based Access: 'admin' users typically have broader write permissions on account 
+     *    settings, while 'cashier' and 'admin' both share transactional access.
+     * 3. Relational Integrity: On creation, we enforce that the 'agentAccountId' in the 
+     *    document matches the path and the user's authorized ID.
+     * 4. Prototyping Flexibility: We do not enforce strict field types or presence for non-relational 
+     *    data (like transaction amounts or descriptions) to allow for rapid UI iteration.
      */
 
     // --- Helper Functions ---
 
-    /** @description Checks if the request is from a signed-in user. */
+    /** Checks if the user is authenticated via Firebase Auth. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user's UID matches the provided userId. */
+    /** Retrieves the authenticated user's profile document. */
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    /** Validates if the user is the owner of the document based on UID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the document exists and the requester is the owner. */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
+    /** Checks if the authenticated user is associated with a specific Agent Account. */
+    function belongsToAgent(agentId) {
+      return isSignedIn() && getUserData().agentAccountId == agentId;
     }
 
-    /** @description Verifies that specific fields are not being changed during an update. */
-    function isUnchanged(field) {
-      return request.resource.data[field] == resource.data[field];
+    /** Checks if the user has the 'admin' role. */
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'admin';
+    }
+
+    /** Combines ownership and existence check for updates/deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
     }
 
     // --- Collection Rules ---
 
     /**
-     * @description Rules for user-owned financial accounts.
-     * @path /users/{userId}/accounts/{accountId}
-     * @allow (create) if authenticated UID matches path {userId}.
-     * @deny (list) if requesting a path belonging to a different userId.
-     * @principle Restricts access to a user's own data tree based on path wildcards.
+     * @description Rules for user profiles. Users can only manage their own profile.
+     * @path /users/{userId}
+     * @allow (get, update) if the authenticated UID matches the {userId}.
+     * @deny (list) if the user tries to fetch all user profiles.
+     * @principle Ownership and Path-Consistency.
      */
-    match /users/{userId}/accounts/{accountId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update, delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Rules for individual financial transactions.
-     * @path /users/{userId}/transactions/{transactionId}
-     * @allow (update) if owner changes description but keeps accountId/serviceTypeId the same.
-     * @deny (create) if accountId or serviceTypeId is missing from the transaction data.
-     * @principle Enforces ownership and maintains relational integrity for foreign keys.
-     */
-    match /users/{userId}/transactions/{transactionId} {
-      allow get, list: if isOwner(userId);
-      
-      allow create: if isOwner(userId) 
-        && request.resource.data.accountId != null 
-        && request.resource.data.serviceTypeId != null;
-
-      allow update: if isExistingOwner(userId) 
-        && isUnchanged('accountId') 
-        && isUnchanged('serviceTypeId');
-
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Users cannot list other users
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for global service categories.
+     * @description Shared agent account details. Access restricted to members of the agent.
+     * @path /agent_accounts/{agentAccountId}
+     * @allow (get) if the user belongs to this agent account.
+     * @deny (update) if the user is a 'cashier' (admin only).
+     * @principle Shared access via user-profile lookup.
+     */
+    match /agent_accounts/{agentAccountId} {
+      allow get: if belongsToAgent(agentAccountId);
+      allow list: if belongsToAgent(agentAccountId);
+      allow create: if isAdmin(); // Typically setup by an admin
+      allow update: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Financial transactions subcollection. Shared among all users of an agent.
+     * @path /agent_accounts/{agentAccountId}/transactions/{transactionId}
+     * @allow (create) if the user belongs to the agent and sets their UID as recorder.
+     * @deny (create) if the user tries to record a transaction for a different agent.
+     * @principle Relational integrity and shared subcollection access.
+     */
+    match /agent_accounts/{agentAccountId}/transactions/{transactionId} {
+      allow get, list: if belongsToAgent(agentAccountId);
+      allow create: if belongsToAgent(agentAccountId) && request.resource.data.agentAccountId == agentAccountId && request.resource.data.recordedByUserId == request.auth.uid;
+      allow update: if belongsToAgent(agentAccountId) && resource != null && request.resource.data.agentAccountId == resource.data.agentAccountId;
+      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Real-time balance tracking for an agent account.
+     * @path /agent_accounts/{agentAccountId}/balance/{balanceId}
+     * @allow (get) if the user belongs to the agent.
+     * @deny (update) if the user is not authenticated.
+     * @principle Shared access for specific business units.
+     */
+    match /agent_accounts/{agentAccountId}/balance/{balanceId} {
+      allow get, list: if belongsToAgent(agentAccountId);
+      allow create: if belongsToAgent(agentAccountId) && request.resource.data.agentAccountId == agentAccountId;
+      allow update: if belongsToAgent(agentAccountId) && resource != null && request.resource.data.agentAccountId == resource.data.agentAccountId;
+      allow delete: if belongsToAgent(agentAccountId) && isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Global lookup for service types (e.g., 'Transfer', 'Electric').
      * @path /service_types/{serviceTypeId}
-     * @allow (get/list) for any authenticated user.
-     * @deny (write) for all users; these are managed via administrative processes.
-     * @principle Provides public (authenticated) read access to global lookup data while denying client-side writes.
+     * @allow (list) for any signed-in user.
+     * @deny (write) for non-admin users.
+     * @principle Public authenticated read with restricted admin writes.
      */
     match /service_types/{serviceTypeId} {
       allow get, list: if isSignedIn();
-      
-      // CRITICAL: Global lookup data is read-only for clients to prevent service definition tampering.
-      allow create, update, delete: if false;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
-
   }
 }
-
-/**
- * STEP 1 ANALYSIS & SYNTHESIS
- * 1. Adopt the Intent: The system uses a hierarchical ownership model where the userId in the path 
- *    is the authoritative ownerId. Global data (ServiceTypes) acts as a read-only registry.
- * 2. Access Control Patterns:
- *    - /users/{userId}/accounts: Ownership Pattern.
- *    - /users/{userId}/transactions: Ownership Pattern + Relational Integrity.
- *    - /service_types: Global Read-Only (Authenticated).
- * 3. Ambiguities: The schema defines an 'id' inside the Account/Transaction entities. 
- *    In production, these should match the documentId, but for prototyping, we rely on the 
- *    Firestore path as the source of truth for authorization.
- */
-
-/**
- * RELATIONAL INTEGRITY SUMMARY (P5)
- * - Transactions: Require 'accountId' and 'serviceTypeId' on creation.
- * - Transactions: 'accountId' and 'serviceTypeId' are immutable on update to ensure 
- *   historical records stay attached to their original context.
- */
-
-/**
- * QUERY SECURITY SUMMARY (P6)
- * - User-scoped collections (Accounts, Transactions) use `isOwner(userId)` for `list`.
- *   This ensures that `db.collection('users').doc(myId).collection('accounts').get()` 
- *   succeeds while unauthorized cross-user queries fail.
- */

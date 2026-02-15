@@ -1,40 +1,74 @@
 {
   "entities": {
-    "Account": {
+    "AgentAccount": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Account",
+      "title": "AgentAccount",
       "type": "object",
-      "description": "Represents a financial account where funds are held, such as cash or a digital wallet, to track balances.",
+      "description": "Represents a single Brilink agent's financial account, which multiple users (admins, cashiers) can manage. All financial data (transactions, balances) are tied to this account.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Account entity."
+          "description": "Unique identifier for the AgentAccount entity."
         },
         "name": {
           "type": "string",
-          "description": "The human-readable name of the account (e.g., 'Cash', 'Wallet')."
+          "description": "The name of the Brilink agent account (e.g., 'Brilink Store A', 'Agent Budi')."
         },
-        "balance": {
-          "type": "number",
-          "description": "The current monetary balance in the account."
-        },
-        "type": {
+        "description": {
           "type": "string",
-          "description": "The category of the account (e.g., 'Cash Account', 'Digital Wallet')."
+          "description": "A brief description or additional details for the agent account."
         }
       },
       "required": [
         "id",
+        "name"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents an individual user (admin or cashier) who can access and manage an AgentAccount. Authentication is handled externally.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "agentAccountId": {
+          "type": "string",
+          "description": "Reference to the AgentAccount this user is associated with. (Relationship: AgentAccount 1:N User)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, typically from the external authentication system.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the application (e.g., 'admin', 'cashier')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the user account (e.g., 'active', 'inactive', 'suspended')."
+        }
+      },
+      "required": [
+        "id",
+        "agentAccountId",
         "name",
-        "balance",
-        "type"
+        "email",
+        "role"
       ]
     },
     "ServiceType": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ServiceType",
       "type": "object",
-      "description": "Defines the categories of Brilink services used to classify transactions.",
+      "description": "Defines the types of Brilink services available for categorizing financial transactions.",
       "properties": {
         "id": {
           "type": "string",
@@ -46,7 +80,7 @@
         },
         "description": {
           "type": "string",
-          "description": "A brief explanation or detail about the service type."
+          "description": "A detailed description of the service type."
         }
       },
       "required": [
@@ -58,45 +92,86 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Transaction",
       "type": "object",
-      "description": "Records an individual financial transaction, categorized as either income or expense, associated with a specific Brilink service and account.",
+      "description": "Records an individual financial transaction (income or expense) for an AgentAccount.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the Transaction entity."
         },
-        "amount": {
-          "type": "number",
-          "description": "The monetary value of the transaction. Positive for income, negative for expense."
+        "agentAccountId": {
+          "type": "string",
+          "description": "Reference to the AgentAccount this transaction belongs to. (Relationship: AgentAccount 1:N Transaction)"
+        },
+        "recordedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who recorded this transaction. (Relationship: User 1:N Transaction)"
         },
         "type": {
           "type": "string",
-          "description": "Indicates if the transaction is 'income' or 'expense'."
+          "description": "The type of transaction, either 'income' or 'expense'."
         },
-        "description": {
-          "type": "string",
-          "description": "An optional detailed description or note for the transaction."
+        "amount": {
+          "type": "number",
+          "description": "The monetary amount of the transaction."
         },
         "transactionDate": {
           "type": "string",
-          "description": "The date and time when the transaction occurred.",
+          "description": "The date and time when the transaction occurred or was recorded.",
           "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description or note about the transaction."
         },
         "serviceTypeId": {
           "type": "string",
-          "description": "Reference to the ServiceType that categorized this transaction. (Relationship: ServiceType 1:N Transaction)"
-        },
-        "accountId": {
-          "type": "string",
-          "description": "Reference to the Account from which the transaction was made or to which it was deposited. (Relationship: Account 1:N Transaction)"
+          "description": "Reference to the ServiceType that categorizes this transaction. (Relationship: ServiceType 1:N Transaction)"
         }
       },
       "required": [
         "id",
-        "amount",
+        "agentAccountId",
+        "recordedByUserId",
         "type",
+        "amount",
         "transactionDate",
-        "serviceTypeId",
-        "accountId"
+        "serviceTypeId"
+      ]
+    },
+    "Balance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Balance",
+      "type": "object",
+      "description": "Tracks the current cash and wallet balances for a specific AgentAccount.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Balance entity."
+        },
+        "agentAccountId": {
+          "type": "string",
+          "description": "Reference to the AgentAccount whose balances are being tracked. (Relationship: AgentAccount 1:1 Balance)"
+        },
+        "cashBalance": {
+          "type": "number",
+          "description": "The current cash balance for the agent account."
+        },
+        "walletBalance": {
+          "type": "number",
+          "description": "The current digital wallet balance for the agent account."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "The date and time when the balances were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "agentAccountId",
+        "cashBalance",
+        "walletBalance",
+        "lastUpdated"
       ]
     }
   },
@@ -109,41 +184,27 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}/accounts/{accountId}",
+        "path": "/users/{userId}",
         "definition": {
-          "entityName": "Account",
+          "entityName": "User",
           "schema": {
-            "$ref": "#/backend/entities/Account"
+            "$ref": "#/backend/entities/User"
           },
-          "description": "Represents a financial account (e.g., Cash, Wallet) owned by a specific user. The 'userId' in the path serves as the ownerId, enabling direct ownership-based security rules without 'get()' calls. Includes denormalized 'ownerId' implicitly from the path for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who owns this account."
-            },
-            {
-              "name": "accountId",
-              "description": "The unique identifier of the financial account."
-            }
-          ]
+          "description": "Stores individual user profiles, including their associated agentAccountId and role ('admin' or 'cashier'). This document is private to the user (identified by {userId} matching request.auth.uid) and is critical for authorization checks for other collections."
         }
       },
       {
-        "path": "/users/{userId}/transactions/{transactionId}",
+        "path": "/agent_accounts/{agentAccountId}",
         "definition": {
-          "entityName": "Transaction",
+          "entityName": "AgentAccount",
           "schema": {
-            "$ref": "#/backend/entities/Transaction"
+            "$ref": "#/backend/entities/AgentAccount"
           },
-          "description": "Records an individual financial transaction (income/expense) for a specific user. The 'userId' in the path serves as the ownerId for this transaction, enabling direct ownership-based security rules without 'get()' calls. Contains 'accountId' and 'serviceTypeId' as foreign keys. Includes denormalized 'ownerId' implicitly from the path for authorization independence.",
+          "description": "Represents a single Brilink agent's financial account. Access requires the user's 'agentAccountId' (from their user profile) to match the '{agentAccountId}' in the path. No direct member map is stored here as membership is managed via the /users collection.",
           "params": [
             {
-              "name": "userId",
-              "description": "The unique identifier of the user who owns this transaction."
-            },
-            {
-              "name": "transactionId",
-              "description": "The unique identifier of the transaction."
+              "name": "agentAccountId",
+              "description": "The unique identifier for the AgentAccount."
             }
           ]
         }
@@ -155,16 +216,56 @@
           "schema": {
             "$ref": "#/backend/entities/ServiceType"
           },
-          "description": "Defines global Brilink service categories. This collection is read-only for all authenticated users and does not require user-specific authorization logic, supporting QAPs for global lookups.",
+          "description": "A global lookup table defining available Brilink service types. Readable by all authenticated users. Write access is typically restricted to administrators.",
           "params": [
             {
               "name": "serviceTypeId",
-              "description": "The unique identifier of the Brilink service type."
+              "description": "The unique identifier for the ServiceType."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/agent_accounts/{agentAccountId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Records individual financial transactions for a specific agent account. Access is granted if the user's 'agentAccountId' (from their profile) matches the '{agentAccountId}' in the path. Includes denormalized 'agentAccountId' and 'recordedByUserId' for robust authorization.",
+          "params": [
+            {
+              "name": "agentAccountId",
+              "description": "The unique identifier of the parent AgentAccount."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the Transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/agent_accounts/{agentAccountId}/balance/{balanceId}",
+        "definition": {
+          "entityName": "Balance",
+          "schema": {
+            "$ref": "#/backend/entities/Balance"
+          },
+          "description": "Tracks the current cash and wallet balances for a specific agent account. There will typically be a single Balance document per AgentAccount. Access is granted if the user's 'agentAccountId' (from their profile) matches the '{agentAccountId}' in the path. Includes denormalized 'agentAccountId' for robust authorization.",
+          "params": [
+            {
+              "name": "agentAccountId",
+              "description": "The unique identifier of the parent AgentAccount."
+            },
+            {
+              "name": "balanceId",
+              "description": "The unique identifier for the Balance document (e.g., 'current')."
             }
           ]
         }
       }
     ],
-    "reasoning": "The recommended Firestore structure is designed to be secure, scalable, and highly debuggable by strictly adhering to the core design principles and mandates, especially Authorization Independence and Structural Segregation.\n\n**Authorization Independence:**\n\n1.  **User-Owned Data (`/users/{userId}/accounts`, `/users/{userId}/transactions`):** All user-specific data, including `Accounts` and `Transactions`, are directly nested under a `/users/{userId}` path. This establishes direct ownership where the `userId` wildcard in the path *is* the owner. Firebase Security Rules can authorize access by simply comparing `request.auth.uid` with the `{userId}` wildcard. This completely eliminates the need for `get()` calls in security rules to check ownership of a parent document or related entities (e.g., checking if an `Account` belongs to a user before accessing its `Transactions`). The `accountId` and `serviceTypeId` within the `Transaction` document serve as foreign keys for data integrity and querying, but not for authorization logic for the `Transaction` document itself. This denormalized ownership model ensures atomic operations and prevents complex, error-prone authorization dependencies.\n\n2.  **Global Data (`/service_types`):** `ServiceType` entities are global lookup data, not tied to any specific user. They reside in a top-level collection `/service_types`. Authorization for these documents is simple: read-only for all authenticated users. This design ensures that rules for this collection are entirely independent of user-specific data or other collections.\n\n**QAPs (Query as a security policy):**\n\n1.  **User-Specific Queries:** By placing user-owned `Accounts` and `Transactions` under `/users/{userId}/...`, the structure intrinsically supports QAPs. When a user queries `/users/{request.auth.uid}/accounts` or `/users/{request.auth.uid}/transactions`, security rules will automatically restrict the results to only the documents owned by the authenticated user (`request.auth.uid`). This prevents unauthorized data access and ensures that `list` operations are secure and efficient without requiring complex rule logic to filter results.\n\n2.  **Global Data Queries:** For `ServiceType`s, an authenticated user can query `/service_types` to retrieve all available service categories. The security rules for this collection will simply allow read access to any authenticated user, satisfying the QAP for global, public (within the app) data.\n\n**Structural Segregation:**\n\n-   All documents within `/users/{userId}/accounts` have the same security posture: owned by `userId`. \n-   All documents within `/users/{userId}/transactions` have the same security posture: owned by `userId`.\n-   All documents within `/service_types` have the same security posture: read-only for all authenticated users.\n\nThis segregation simplifies security rules significantly, as each collection or subcollection inherently defines its access model, making rules explicit and easy to debug. There is no mixing of public/private or different roles within the same collection."
+    "reasoning": "The Firestore data structure is designed with a strong emphasis on Authorization Independence and adherence to QAPs (Queries Are Not Filters) to ensure security, scalability, and debuggability. The core principle driving this design is denormalization of authorization context and clear structural segregation.\n\n1.  **Authorization Independence & Denormalization:**\n    *   **User Roles and Agent Account Association:** Instead of relying on a parent `AgentAccount` document to define user roles or membership, each `User` document (at `/users/{userId}`) explicitly stores the `agentAccountId` they belong to and their `role` (`admin` or `cashier`). When a user attempts to access an `AgentAccount` or any of its subcollections (like `transactions` or `balance`), the security rules will perform a single, efficient `get()` operation on the *user's own document* (`/users/$(request.auth.uid)`) to retrieve their `agentAccountId` and `role`. This eliminates complex, non-atomic `get()` calls across different parent documents, which would otherwise break atomic operations like batched writes or transactions.\n    *   **Path-Based Authorization:** For `Transaction` and `Balance` subcollections, the `agentAccountId` is included directly in the path (`/agent_accounts/{agentAccountId}/...`). The documents themselves also include `agentAccountId` and `recordedByUserId` (for Transactions). This denormalization ensures that authorization checks for these documents only require comparing the path parameter `{agentAccountId}` with the `agentAccountId` stored in the user's own profile, and the `recordedByUserId` in the document with `request.auth.uid`. No parent `get()` calls are needed beyond the user's own profile.\n\n2.  **QAPs (Queries Are Not Filters) & Structural Segregation:**\n    *   **Homogeneous Security Posture:** Collections are designed such that all documents within a given path share the same security requirements.\n        *   `/service_types`: This is a global lookup table, accessible (read-only) by all authenticated users. It has a single, consistent security posture, making `list` operations trivial to secure (simply check `request.auth != null`).\n        *   `/users/{userId}`: Each user document is private, only accessible by `request.auth.uid`. This ensures QAPs are met as users only query their own specific document.\n        *   `/agent_accounts/{agentAccountId}/transactions`: This subcollection only contains transactions for a *specific* `agentAccountId`. Security rules will enforce that `request.auth.uid`'s `agentAccountId` (obtained from their `/users/{userId}` profile) matches the `{agentAccountId}` in the path. This guarantees that `list` queries on this path will only return transactions for the agent account the user is authorized for, thus preventing security rule filtering of query results.\n        *   `/agent_accounts/{agentAccountId}/balance`: Similarly, this path is specific to one `agentAccountId`, ensuring that `list` operations (though typically not used for a 1:1 balance document) are inherently secure.\n\nBy following these principles, the system ensures that security rules are straightforward to write, robust against misuse, and efficient to execute, providing a solid foundation for the BriCashFlow application."
   }
 }

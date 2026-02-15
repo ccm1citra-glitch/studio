@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -35,15 +36,16 @@ export default function Home() {
     try {
       await signInWithPopup(auth, provider)
     } catch (error: any) {
-      console.error("Login failed:", error)
+      // Menggunakan console.warn agar tidak memicu error overlay NextJS yang mengganggu
+      console.warn("Login info:", error.code)
       
       if (error.code === 'auth/operation-not-allowed') {
         toast({
           variant: "destructive",
           title: "Konfigurasi Diperlukan",
-          description: "Google Sign-In belum diaktifkan di Firebase Console. Silakan aktifkan di menu Authentication > Sign-in method.",
+          description: "Google Sign-In belum diaktifkan di Firebase Console. Silakan buka menu Authentication > Sign-in method di Firebase Console dan aktifkan Google.",
         })
-      } else {
+      } else if (error.code !== 'auth/cancelled-popup-request' && error.code !== 'auth/popup-closed-by-user') {
         toast({
           variant: "destructive",
           title: "Login Gagal",
@@ -140,7 +142,7 @@ export default function Home() {
             Catatan Developer
           </div>
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication &gt; Sign-in Method) agar tombol di atas berfungsi.
+            Penting: Buka Firebase Console &gt; Authentication &gt; Sign-in Method, lalu aktifkan Google agar login berfungsi.
           </p>
         </div>
       </div>

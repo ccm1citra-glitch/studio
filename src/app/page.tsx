@@ -5,8 +5,9 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon } from "lucide-react"
+import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { 
   useUser, 
   useFirestore, 
@@ -26,14 +27,29 @@ export default function Home() {
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const auth = useAuth()
+  const { toast } = useToast()
 
   // Google Login Handler
   const handleGoogleLogin = async () => {
     const provider = new GoogleAuthProvider()
     try {
       await signInWithPopup(auth, provider)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login failed:", error)
+      
+      if (error.code === 'auth/operation-not-allowed') {
+        toast({
+          variant: "destructive",
+          title: "Konfigurasi Diperlukan",
+          description: "Google Sign-In belum diaktifkan di Firebase Console. Silakan aktifkan di menu Authentication > Sign-in method.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Login Gagal",
+          description: error.message || "Terjadi kesalahan saat mencoba login.",
+        })
+      }
     }
   }
 
@@ -118,7 +134,15 @@ export default function Home() {
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
           Login dengan Google
         </Button>
-        <p className="mt-8 text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Secure and Shared Workspace</p>
+        <div className="mt-8 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 max-w-xs">
+          <div className="flex items-center gap-2 text-amber-500 text-[10px] font-bold uppercase tracking-wider mb-1">
+            <AlertCircle className="w-3 h-3" />
+            Catatan Developer
+          </div>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication &gt; Sign-in Method) agar tombol di atas berfungsi.
+          </p>
+        </div>
       </div>
     )
   }

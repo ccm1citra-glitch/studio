@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "Account": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Account",
+      "type": "object",
+      "description": "Represents a financial account where funds are held, such as cash or a digital wallet, to track balances.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Account entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The human-readable name of the account (e.g., 'Cash', 'Wallet')."
+        },
+        "balance": {
+          "type": "number",
+          "description": "The current monetary balance in the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "The category of the account (e.g., 'Cash Account', 'Digital Wallet')."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "balance",
+        "type"
+      ]
+    },
+    "ServiceType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceType",
+      "type": "object",
+      "description": "Defines the categories of Brilink services used to classify transactions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ServiceType entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the Brilink service (e.g., 'Transfer Dana', 'Pembayaran Listrik')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief explanation or detail about the service type."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Records an individual financial transaction, categorized as either income or expense, associated with a specific Brilink service and account.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Transaction entity."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary value of the transaction. Positive for income, negative for expense."
+        },
+        "type": {
+          "type": "string",
+          "description": "Indicates if the transaction is 'income' or 'expense'."
+        },
+        "description": {
+          "type": "string",
+          "description": "An optional detailed description or note for the transaction."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "The date and time when the transaction occurred.",
+          "format": "date-time"
+        },
+        "serviceTypeId": {
+          "type": "string",
+          "description": "Reference to the ServiceType that categorized this transaction. (Relationship: ServiceType 1:N Transaction)"
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Reference to the Account from which the transaction was made or to which it was deposited. (Relationship: Account 1:N Transaction)"
+        }
+      },
+      "required": [
+        "id",
+        "amount",
+        "type",
+        "transactionDate",
+        "serviceTypeId",
+        "accountId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/accounts/{accountId}",
+        "definition": {
+          "entityName": "Account",
+          "schema": {
+            "$ref": "#/backend/entities/Account"
+          },
+          "description": "Represents a financial account (e.g., Cash, Wallet) owned by a specific user. The 'userId' in the path serves as the ownerId, enabling direct ownership-based security rules without 'get()' calls. Includes denormalized 'ownerId' implicitly from the path for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this account."
+            },
+            {
+              "name": "accountId",
+              "description": "The unique identifier of the financial account."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Records an individual financial transaction (income/expense) for a specific user. The 'userId' in the path serves as the ownerId for this transaction, enabling direct ownership-based security rules without 'get()' calls. Contains 'accountId' and 'serviceTypeId' as foreign keys. Includes denormalized 'ownerId' implicitly from the path for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this transaction."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier of the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/service_types/{serviceTypeId}",
+        "definition": {
+          "entityName": "ServiceType",
+          "schema": {
+            "$ref": "#/backend/entities/ServiceType"
+          },
+          "description": "Defines global Brilink service categories. This collection is read-only for all authenticated users and does not require user-specific authorization logic, supporting QAPs for global lookups.",
+          "params": [
+            {
+              "name": "serviceTypeId",
+              "description": "The unique identifier of the Brilink service type."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure is designed to be secure, scalable, and highly debuggable by strictly adhering to the core design principles and mandates, especially Authorization Independence and Structural Segregation.\n\n**Authorization Independence:**\n\n1.  **User-Owned Data (`/users/{userId}/accounts`, `/users/{userId}/transactions`):** All user-specific data, including `Accounts` and `Transactions`, are directly nested under a `/users/{userId}` path. This establishes direct ownership where the `userId` wildcard in the path *is* the owner. Firebase Security Rules can authorize access by simply comparing `request.auth.uid` with the `{userId}` wildcard. This completely eliminates the need for `get()` calls in security rules to check ownership of a parent document or related entities (e.g., checking if an `Account` belongs to a user before accessing its `Transactions`). The `accountId` and `serviceTypeId` within the `Transaction` document serve as foreign keys for data integrity and querying, but not for authorization logic for the `Transaction` document itself. This denormalized ownership model ensures atomic operations and prevents complex, error-prone authorization dependencies.\n\n2.  **Global Data (`/service_types`):** `ServiceType` entities are global lookup data, not tied to any specific user. They reside in a top-level collection `/service_types`. Authorization for these documents is simple: read-only for all authenticated users. This design ensures that rules for this collection are entirely independent of user-specific data or other collections.\n\n**QAPs (Query as a security policy):**\n\n1.  **User-Specific Queries:** By placing user-owned `Accounts` and `Transactions` under `/users/{userId}/...`, the structure intrinsically supports QAPs. When a user queries `/users/{request.auth.uid}/accounts` or `/users/{request.auth.uid}/transactions`, security rules will automatically restrict the results to only the documents owned by the authenticated user (`request.auth.uid`). This prevents unauthorized data access and ensures that `list` operations are secure and efficient without requiring complex rule logic to filter results.\n\n2.  **Global Data Queries:** For `ServiceType`s, an authenticated user can query `/service_types` to retrieve all available service categories. The security rules for this collection will simply allow read access to any authenticated user, satisfying the QAP for global, public (within the app) data.\n\n**Structural Segregation:**\n\n-   All documents within `/users/{userId}/accounts` have the same security posture: owned by `userId`. \n-   All documents within `/users/{userId}/transactions` have the same security posture: owned by `userId`.\n-   All documents within `/service_types` have the same security posture: read-only for all authenticated users.\n\nThis segregation simplifies security rules significantly, as each collection or subcollection inherently defines its access model, making rules explicit and easy to debug. There is no mixing of public/private or different roles within the same collection."
+  }
+}

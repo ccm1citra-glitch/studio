@@ -1,14 +1,22 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { BalanceCard } from "@/components/dashboard/balance-card"
 import { TransactionForm } from "@/components/dashboard/transaction-form"
-import { SummaryChart } from "@/components/dashboard/summary-chart"
 import { TransactionList } from "@/components/dashboard/transaction-list"
+import { QuickActions } from "@/components/dashboard/quick-actions"
+import { BottomNav } from "@/components/dashboard/bottom-nav"
 import { Transaction, BalanceState } from "@/lib/types"
-import { LayoutDashboard, TrendingUp, History, Settings, LogOut } from "lucide-react"
+import { Bell, User, Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from "@/components/ui/dialog"
 
-// Initial dummy data
 const INITIAL_TRANSACTIONS: Transaction[] = [
   {
     id: '1',
@@ -49,20 +57,12 @@ const INITIAL_TRANSACTIONS: Transaction[] = [
 ]
 
 export default function Home() {
+  const [activeTab, setActiveTab] = useState('home')
   const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS)
   const [balances, setBalances] = useState<BalanceState>({
-    cash: 5000000,
-    digital: 12500000
+    cash: 5250000,
+    digital: 12750000
   })
-
-  // Recalculate balances whenever transactions change
-  useEffect(() => {
-    let cashChange = 0
-    let digitalChange = 0
-
-    // This is simplified; in real app we'd have a starting balance
-    // For this demo, let's just use the logic to update current state
-  }, [transactions])
 
   const handleAddTransaction = (data: any) => {
     const newTransaction: Transaction = {
@@ -73,7 +73,6 @@ export default function Home() {
 
     setTransactions(prev => [newTransaction, ...prev])
 
-    // Update balances
     setBalances(prev => {
       const isIncome = data.type === 'Income'
       const amount = data.amount
@@ -87,76 +86,71 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Sidebar - Desktop */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-border p-6 space-y-8">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="bg-primary rounded-lg p-2">
-            <TrendingUp className="text-white w-6 h-6" />
+    <div className="flex flex-col min-h-screen bg-gray-50 pb-20">
+      {/* App Bar */}
+      <header className="sticky top-0 z-40 bg-white px-6 py-4 flex items-center justify-between border-b border-border/40 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <User className="text-primary w-6 h-6" />
           </div>
-          <h1 className="text-xl font-bold text-primary">BriCashFlow</h1>
+          <div>
+            <h1 className="text-sm font-semibold text-foreground">Halo, Agen Brilink</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Mitra Utama</p>
+          </div>
         </div>
-
-        <nav className="flex-1 space-y-2">
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary/10 text-primary font-medium">
-            <LayoutDashboard className="w-5 h-5" />
-            Dashboard
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:bg-muted/50 transition-colors">
-            <History className="w-5 h-5" />
-            Transactions
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:bg-muted/50 transition-colors">
-            <TrendingUp className="w-5 h-5" />
-            Reports
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:bg-muted/50 transition-colors">
-            <Settings className="w-5 h-5" />
-            Settings
-          </a>
-        </nav>
-
-        <div className="pt-8 border-t">
-          <button className="flex items-center gap-3 px-4 py-3 w-full text-destructive hover:bg-destructive/5 rounded-lg transition-colors">
-            <LogOut className="w-5 h-5" />
-            Sign Out
+        <div className="flex items-center gap-2">
+          <button className="relative p-2 rounded-full hover:bg-muted transition-colors">
+            <Bell className="w-5 h-5 text-muted-foreground" />
+            <span className="absolute top-2 right-2 w-2 h-2 bg-destructive rounded-full border-2 border-white"></span>
           </button>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <div className="max-w-6xl mx-auto space-y-8">
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Agent Overview</h2>
-              <p className="text-muted-foreground">Manage your Brilink cash flow efficiently.</p>
-            </div>
-            <div className="flex items-center gap-2 text-sm bg-white border rounded-full px-4 py-2 shadow-sm">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-              Live Sync Active
-            </div>
-          </header>
-
+      {/* Main Scrollable Content */}
+      <main className="flex-1 space-y-6">
+        {/* Balance Section */}
+        <section className="px-6 pt-6">
           <BalanceCard 
             cashBalance={balances.cash} 
             digitalBalance={balances.digital} 
           />
+        </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-1">
-              <TransactionForm onAddTransaction={handleAddTransaction} />
-            </div>
-            <div className="lg:col-span-2">
-              <SummaryChart transactions={transactions} />
-            </div>
+        {/* Quick Actions Section */}
+        <section className="px-6">
+          <div className="bg-white rounded-3xl p-4 shadow-sm border border-border/40">
+            <QuickActions />
           </div>
+        </section>
 
-          <section>
-            <TransactionList transactions={transactions} />
-          </section>
+        {/* Floating Add Button for Mobile Feel */}
+        <div className="px-6">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="w-full h-12 rounded-2xl shadow-lg bg-primary hover:bg-primary/90 flex items-center justify-center gap-2 font-bold text-base">
+                <Plus className="w-5 h-5" />
+                Input Transaksi Baru
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px] rounded-3xl">
+              <DialogHeader>
+                <DialogTitle>Catat Transaksi</DialogTitle>
+              </DialogHeader>
+              <TransactionForm onAddTransaction={handleAddTransaction} />
+            </DialogContent>
+          </Dialog>
         </div>
+
+        {/* Transactions Section */}
+        <section className="px-6 pb-4">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-border/40">
+            <TransactionList transactions={transactions} />
+          </div>
+        </section>
       </main>
+
+      {/* Navigation Bar */}
+      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   )
 }

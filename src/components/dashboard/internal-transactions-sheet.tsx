@@ -18,7 +18,9 @@ import {
   Info,
   ChevronRight,
   Loader2,
-  Search
+  Search,
+  Check,
+  ChevronsUpDown
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useForm } from "react-hook-form"
@@ -42,6 +44,11 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { useFirestore, useUser, updateDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
@@ -428,6 +435,7 @@ function FormHeader({ title, onBack }: { title: string, onBack: () => void }) {
 
 function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: any) {
   const [searchTerm, setSearchTerm] = useState("")
+  const [open, setOpen] = useState(false)
 
   const filteredAccounts = accounts.filter((acc: any) => 
     acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -439,45 +447,74 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem>
+        <FormItem className="flex flex-col">
           <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">{label}</FormLabel>
-          <Select onValueChange={field.onChange} defaultValue={field.value}>
-            <FormControl>
-              <SelectTrigger className="h-12 bg-white/5 border-white/10 rounded-xl">
-                <SelectValue placeholder="Pilih akun" />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent className="bg-[#1e1e1e] border-white/10 text-white p-0">
-              <div className="p-2 border-b border-white/5 sticky top-0 bg-[#1e1e1e] z-10">
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <FormControl>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className={cn(
+                    "w-full h-12 justify-between bg-white/5 border-white/10 rounded-xl text-left font-normal",
+                    !field.value && "text-muted-foreground"
+                  )}
+                >
+                  {field.value
+                    ? accounts.find((acc: any) => acc.id === field.value)?.name
+                    : "Pilih akun"}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white" align="start">
+              <div className="p-3 border-b border-white/5">
                 <div className="relative">
-                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                  <Input 
-                    placeholder="Cari akun..." 
-                    className="h-8 pl-7 text-[11px] bg-white/5 border-white/10 rounded-lg focus-visible:ring-0"
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Cari kata kunci akun..."
+                    className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyDown={(e) => e.stopPropagation()}
+                    autoFocus
                   />
                 </div>
               </div>
-              <ScrollArea className="h-60">
-                {filteredAccounts.length > 0 ? (
-                  filteredAccounts.map((acc: any) => (
-                    <SelectItem key={acc.id} value={acc.id} className="rounded-lg">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-xs">{acc.name}</span>
-                        <span className="text-[9px] text-muted-foreground uppercase">{acc.type} • Rp {new Intl.NumberFormat('id-ID').format(acc.balance)}</span>
-                      </div>
-                    </SelectItem>
-                  ))
-                ) : (
-                  <div className="py-4 text-center text-[10px] text-muted-foreground italic">
-                    Akun tidak ditemukan
-                  </div>
-                )}
+              <ScrollArea className="h-64">
+                <div className="p-1">
+                  {filteredAccounts.length > 0 ? (
+                    filteredAccounts.map((acc: any) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => {
+                          field.onChange(acc.id)
+                          setOpen(false)
+                          setSearchTerm("")
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between p-3 rounded-lg text-left transition-colors hover:bg-white/5 group",
+                          field.value === acc.id ? "bg-white/10" : "transparent"
+                        )}
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-bold text-sm group-hover:text-[#00bfa5] transition-colors">{acc.name}</span>
+                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
+                            {acc.type} • Rp {new Intl.NumberFormat('id-ID').format(acc.balance)}
+                          </span>
+                        </div>
+                        {field.value === acc.id && <Check className="h-4 w-4 text-[#00bfa5]" />}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center text-sm text-muted-foreground">
+                      Akun tidak ditemukan
+                    </div>
+                  )}
+                </div>
               </ScrollArea>
-            </SelectContent>
-          </Select>
+            </PopoverContent>
+          </Popover>
           <FormMessage />
         </FormItem>
       )}

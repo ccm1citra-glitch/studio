@@ -29,10 +29,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { CashAccount } from "@/lib/types"
 import { useState, useEffect } from "react"
-import { Search } from "lucide-react"
+import { Search, ChevronsUpDown, Check } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter"),
@@ -52,6 +58,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
   const db = useFirestore()
   const [displayBalance, setDisplayBalance] = useState("")
   const [bankSearch, setBankSearch] = useState("")
+  const [bankOpen, setBankOpen] = useState(false)
   
   // Fetch existing bank accounts for settlement target selection
   const bankAccountsQuery = useMemoFirebase(() => {
@@ -217,42 +224,69 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
               control={form.control}
               name="settlementTargetId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Akun Tujuan Settlement</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-12 bg-white/5 border-white/10 rounded-xl">
-                        <SelectValue placeholder="Pilih akun bank tujuan" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className="bg-[#1e1e1e] border-white/10 text-white p-0">
-                      <div className="p-2 border-b border-white/5 sticky top-0 bg-[#1e1e1e] z-10">
+                  <Popover open={bankOpen} onOpenChange={setBankOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "w-full h-12 justify-between bg-white/5 border-white/10 rounded-xl font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value
+                            ? bankAccounts?.find((acc) => acc.id === field.value)?.name
+                            : "Pilih akun bank tujuan"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white" align="start">
+                      <div className="p-3 border-b border-white/5">
                         <div className="relative">
-                          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                          <Input 
-                            placeholder="Cari bank..." 
-                            className="h-8 pl-7 text-[11px] bg-white/5 border-white/10 rounded-lg focus-visible:ring-0"
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            placeholder="Cari bank..."
+                            className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30"
                             value={bankSearch}
                             onChange={(e) => setBankSearch(e.target.value)}
-                            onKeyDown={(e) => e.stopPropagation()}
+                            autoFocus
                           />
                         </div>
                       </div>
-                      <ScrollArea className="h-40">
-                        {filteredBanks.length > 0 ? (
-                          filteredBanks.map(acc => (
-                            <SelectItem key={acc.id} value={acc.id} className="rounded-lg">
-                              {acc.name}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <div className="py-4 text-center text-[10px] text-muted-foreground italic">
-                            {bankAccounts && bankAccounts.length > 0 ? "Bank tidak ditemukan" : "Belum ada akun bank tersedia"}
-                          </div>
-                        )}
+                      <ScrollArea className="h-64">
+                        <div className="p-1">
+                          {filteredBanks.length > 0 ? (
+                            filteredBanks.map((acc) => (
+                              <button
+                                key={acc.id}
+                                type="button"
+                                onClick={() => {
+                                  field.onChange(acc.id)
+                                  setBankOpen(false)
+                                  setBankSearch("")
+                                }}
+                                className={cn(
+                                  "w-full flex items-center justify-between p-3 rounded-lg text-left transition-colors hover:bg-white/5 group",
+                                  field.value === acc.id ? "bg-white/10" : "transparent"
+                                )}
+                              >
+                                <span className="font-bold text-sm group-hover:text-[#00bfa5] transition-colors">{acc.name}</span>
+                                {field.value === acc.id && <Check className="h-4 w-4 text-[#00bfa5]" />}
+                              </button>
+                            ))
+                          ) : (
+                            <div className="p-8 text-center text-sm text-muted-foreground">
+                              Bank tidak ditemukan
+                            </div>
+                          )}
+                        </div>
                       </ScrollArea>
-                    </SelectContent>
-                  </Select>
+                    </PopoverContent>
+                  </Popover>
                   <FormDescription className="text-[10px]">Pilih akun bank untuk menampung dana cair</FormDescription>
                   <FormMessage />
                 </FormItem>

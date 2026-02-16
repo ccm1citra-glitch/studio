@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -5,7 +6,7 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, CheckCircle2 } from "lucide-react"
+import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, CheckCircle2, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import { 
@@ -54,7 +55,7 @@ export default function Home() {
   }, [db, user])
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
 
-  // Query to count existing admins - Only run when user is signed in to avoid permission error
+  // Query to count existing admins
   const adminsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
     return query(
@@ -70,8 +71,6 @@ export default function Home() {
   // Shared data references
   const sharedAccountId = userProfile?.agentAccountId || SHARED_AGENT_ID
   const agentRef = useMemoFirebase(() => {
-    // CRITICAL: Ensure we only attempt to fetch if the user is authenticated
-    // and we have a database instance.
     if (!db || !user || !sharedAccountId) return null
     return doc(db, "agent_accounts", sharedAccountId)
   }, [db, user, sharedAccountId])
@@ -107,18 +106,22 @@ export default function Home() {
     })
   }
 
-  // Initialize shared agent account if it doesn't exist
+  // Initialize shared agent account with zero balances (Clean Slate)
   useEffect(() => {
     if (user && db && !agentData && !isAgentLoading && userProfile) {
       setDocumentNonBlocking(doc(db, "agent_accounts", SHARED_AGENT_ID), {
         id: SHARED_AGENT_ID,
         name: "Agen Emerald Utama",
-        cashBalance: 5250000,
-        digitalBalance: 20300000,
-        totalBalance: 25550000
+        cashBalance: 0,
+        digitalBalance: 0,
+        totalBalance: 0
       }, { merge: true })
     }
   }, [user, agentData, db, isAgentLoading, userProfile])
+
+  const handleRefresh = () => {
+    window.location.reload()
+  }
 
   if (isUserLoading || (user && isProfileLoading)) {
     return (
@@ -177,7 +180,6 @@ export default function Home() {
           </div>
 
           <div className="grid gap-4">
-            {/* Admin Option */}
             <button
               disabled={isAdminQuotaFull}
               onClick={() => handleRegister('admin')}
@@ -200,7 +202,6 @@ export default function Home() {
               </div>
             </button>
 
-            {/* Kasir Option */}
             <button
               onClick={() => handleRegister('kasir')}
               className="relative flex items-center gap-4 p-5 rounded-2xl border-2 bg-[#1e1e1e] border-white/5 hover:border-[#00bfa5]/50 active:scale-[0.98] transition-all text-left"
@@ -250,6 +251,13 @@ export default function Home() {
           </div>
         </div>
         <div className="flex gap-2">
+          <button 
+            onClick={handleRefresh}
+            className="p-2.5 bg-[#1e1e1e] rounded-xl text-white border border-white/5 active:scale-95 transition-transform"
+            title="Refresh Data"
+          >
+            <RefreshCw className="w-5 h-5" />
+          </button>
           <button 
             onClick={() => signOut(auth)}
             className="p-2.5 bg-[#1e1e1e] rounded-xl text-red-400 border border-white/5 active:scale-95 transition-transform"

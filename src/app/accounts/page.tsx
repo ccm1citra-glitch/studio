@@ -11,7 +11,7 @@ import {
   useMemoFirebase,
   deleteDocumentNonBlocking
 } from "@/firebase"
-import { collection, doc, query, where, orderBy } from "firebase/firestore"
+import { collection, doc, query, orderBy } from "firebase/firestore"
 import { 
   ArrowLeft, 
   Plus, 
@@ -27,7 +27,8 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Search,
-  History
+  History,
+  X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccountForm } from "@/components/accounts/account-form"
@@ -231,32 +232,46 @@ export default function CashAccountsPage() {
         )}
       </main>
 
-      {/* Mutation History Sheet */}
+      {/* Mutation History Sheet - Full Screen */}
       <Sheet open={!!viewingMutationAccount} onOpenChange={(open) => !open && setViewingMutationAccount(null)}>
-        <SheetContent side="bottom" className="h-[80vh] bg-[#121212] border-white/10 text-white rounded-t-[2.5rem] p-0 overflow-hidden">
-          <div className="h-full flex flex-col">
-            <div className="p-6 border-b border-white/5">
-              <SheetHeader className="mb-4">
-                <SheetTitle className="text-left text-xl font-bold flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#00bfa5]/10 flex items-center justify-center text-[#00bfa5]">
-                    <History className="w-6 h-6" />
-                  </div>
-                  Mutasi: {viewingMutationAccount?.name}
-                </SheetTitle>
-              </SheetHeader>
-              <div className="flex justify-between items-center p-4 bg-white/5 rounded-2xl border border-white/5">
-                <div>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Saldo Terkini</p>
-                  <p className="text-lg font-bold text-[#00bfa5]">{viewingMutationAccount ? formatCurrency(viewingMutationAccount.balance) : '-'}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Tipe</p>
-                  <p className="text-xs font-bold uppercase">{viewingMutationAccount?.type}</p>
-                </div>
+        <SheetContent side="bottom" className="h-full w-full bg-[#121212] border-none text-white p-0 overflow-hidden flex flex-col">
+          {/* Custom Header for Full Screen */}
+          <div className="sticky top-0 z-50 px-6 py-6 flex items-center justify-between bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => setViewingMutationAccount(null)}
+                className="p-2 hover:bg-white/5 rounded-full transition-colors"
+              >
+                <ArrowLeft className="w-6 h-6" />
+              </button>
+              <h1 className="text-xl font-bold truncate">Mutasi: {viewingMutationAccount?.name}</h1>
+            </div>
+            <button 
+              onClick={() => setViewingMutationAccount(null)}
+              className="p-2 hover:bg-white/5 rounded-full text-muted-foreground transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+            {/* Account Info Summary */}
+            <div className="flex justify-between items-center p-5 bg-white/5 rounded-3xl border border-white/5 shadow-sm">
+              <div>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Saldo Terkini</p>
+                <p className="text-2xl font-bold text-[#00bfa5]">{viewingMutationAccount ? formatCurrency(viewingMutationAccount.balance) : '-'}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Tipe Akun</p>
+                <span className="text-xs font-bold uppercase bg-white/10 px-3 py-1 rounded-full">
+                  {viewingMutationAccount?.type}
+                </span>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            {/* List of Mutations */}
+            <div className="space-y-4">
+              <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase px-1">Daftar Transaksi</h2>
               <MutationList accountId={viewingMutationAccount?.id || ""} />
             </div>
           </div>
@@ -285,11 +300,7 @@ export default function CashAccountsPage() {
 function MutationList({ accountId }: { accountId: string }) {
   const db = useFirestore()
   
-  // Query for transactions where this account is either sender or receiver
-  // Note: Firestore doesn't support OR between different fields easily in a simple query
-  // We'll fetch all transactions for the agent and filter locally for now, 
-  // or fetch two separate queries if needed for scale. 
-  // For prototyping, we'll fetch agent transactions and filter.
+  // Query for transactions
   const txQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(
@@ -325,13 +336,12 @@ function MutationList({ accountId }: { accountId: string }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {accountTransactions.map((tx) => {
         const isOutflow = tx.fromAccountId === accountId
-        const isInflow = tx.toAccountId === accountId
         
         return (
-          <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+          <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 active:bg-white/10 transition-colors">
             <div className="flex items-center gap-4">
               <div className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center",

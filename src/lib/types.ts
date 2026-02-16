@@ -1,26 +1,35 @@
-export type ServiceType = 
-  | 'Cash Withdrawal'
-  | 'Cash Deposit'
-  | 'Bank Transfer'
-  | 'Bill Payment'
-  | 'Top Up'
-  | 'Other';
 
-export type TransactionType = 'Income' | 'Expense';
+export type CashAccountType = 'cash' | 'bank' | 'ewallet' | 'ppob' | 'merchant';
 
-export type WalletType = 'Cash' | 'Digital';
+export interface CashAccount {
+  id: string;
+  agentAccountId: string;
+  name: string;
+  type: CashAccountType;
+  balance: number;
+  mdrRate?: number; // e.g., 0.007 for 0.7%
+  settlementTargetId?: string; // ID of another CashAccount (usually 'bank')
+}
+
+export type TransactionType = 'Income' | 'Expense' | 'Transfer';
 
 export interface Transaction {
   id: string;
+  agentAccountId: string;
   date: string;
   amount: number;
+  fee: number;
+  netAmount: number;
   type: TransactionType;
-  service: ServiceType;
-  wallet: WalletType;
+  serviceType: string;
+  fromAccountId?: string;
+  toAccountId?: string;
   description: string;
+  recordedBy: string;
 }
 
-export interface BalanceState {
-  cash: number;
-  digital: number;
+export interface AgentAccount {
+  id: string;
+  name: string;
+  totalBalance: number;
 }

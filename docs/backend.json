@@ -4,13 +4,48 @@
     "AgentAccount": {
       "title": "AgentAccount",
       "type": "object",
-      "description": "Akun agen utama yang digunakan bersama oleh beberapa user.",
+      "description": "Akun agen utama yang mengkonsolidasi total saldo.",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "totalBalance": { "type": "number" }
       },
       "required": ["id", "name"]
+    },
+    "CashAccount": {
+      "title": "CashAccount",
+      "type": "object",
+      "description": "Kantong kas spesifik (Tunai, Bank, PPOB, atau Merchant).",
+      "properties": {
+        "id": { "type": "string" },
+        "agentAccountId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["cash", "bank", "ewallet", "ppob", "merchant"] },
+        "balance": { "type": "number" },
+        "mdrRate": { "type": "number", "description": "Persentase biaya MDR untuk tipe merchant (contoh: 0.007 untuk 0.7%)" },
+        "settlementTargetId": { "type": "string", "description": "ID CashAccount tujuan pencairan untuk tipe merchant" }
+      },
+      "required": ["id", "agentAccountId", "name", "type", "balance"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "type": "object",
+      "description": "Catatan mutasi keuangan antar akun kas.",
+      "properties": {
+        "id": { "type": "string" },
+        "agentAccountId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "amount": { "type": "number", "description": "Nilai transaksi kotor" },
+        "fee": { "type": "number", "description": "Biaya admin atau MDR" },
+        "netAmount": { "type": "number", "description": "Nilai bersih setelah dipotong biaya" },
+        "type": { "type": "string", "enum": ["Income", "Expense", "Transfer"] },
+        "serviceType": { "type": "string" },
+        "fromAccountId": { "type": "string" },
+        "toAccountId": { "type": "string" },
+        "description": { "type": "string" },
+        "recordedBy": { "type": "string" }
+      },
+      "required": ["id", "agentAccountId", "date", "amount", "type"]
     },
     "User": {
       "title": "User",
@@ -27,7 +62,7 @@
     }
   },
   "auth": {
-    "providers": ["google", "password"]
+    "providers": ["google"]
   },
   "firestore": {
     "/users/{userId}": {
@@ -38,9 +73,13 @@
       "schema": "AgentAccount",
       "description": "Data akun agen bersama."
     },
+    "/agent_accounts/{agentAccountId}/cash_accounts/{accountId}": {
+      "schema": "CashAccount",
+      "description": "Daftar kantong kas/rekening/merchant milik agen."
+    },
     "/agent_accounts/{agentAccountId}/transactions/{transactionId}": {
       "schema": "Transaction",
-      "description": "Data transaksi bersama."
+      "description": "Data mutasi transaksi harian."
     }
   }
 }

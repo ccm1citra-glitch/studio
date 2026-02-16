@@ -352,7 +352,7 @@ function TransferForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
       fromAccountId: fromAcc.id,
       toAccountId: toAcc.id,
       description: `Transfer ${fromAcc.name} ke ${toAcc.name} (Fee dari ${values.feeSource})`,
-      recordedBy: user.displayName || 'System'
+      recordedBy: user.displayName || user.email || 'System'
     })
 
     toast({ title: "Berhasil", description: "Pemindahan saldo berhasil." })
@@ -445,7 +445,7 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
           // Trick to ensure keyboard pops up on mobile
           inputRef.current.click();
         }
-      }, 200);
+      }, 250);
       return () => clearTimeout(timer);
     }
   }, [open])
@@ -488,19 +488,22 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
               side="bottom"
               sideOffset={4}
               onOpenAutoFocus={(e) => {
-                // Bypass Radix focus trap to allow manual focus trigger
+                // Bypass Radix focus trap to allow manual focus trigger and keyboard display
                 e.preventDefault();
               }}
             >
               <div className="p-3 border-b border-white/5 pointer-events-auto">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                   <input
                     ref={inputRef}
+                    type="text"
+                    inputMode="text"
                     placeholder="Ketik nama akun..."
                     className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onPointerDown={(e) => e.stopPropagation()}
                     autoComplete="off"
                   />
                 </div>
@@ -562,6 +565,7 @@ function CurrencyInput({ control, name, label }: any) {
               <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-[#00bfa5]">Rp</span>
               <Input 
                 type="text" 
+                inputMode="numeric"
                 value={display}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, "")

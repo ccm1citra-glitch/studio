@@ -468,16 +468,17 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
               </FormControl>
             </PopoverTrigger>
             <PopoverContent 
-              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[60]" 
+              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl" 
               align="start"
-              onOpenAutoFocus={(e) => e.preventDefault()}
+              side="bottom"
+              sideOffset={4}
             >
               <div className="p-3 border-b border-white/5">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Cari kata kunci akun..."
-                    className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30"
+                    placeholder="Cari akun..."
+                    className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30 pointer-events-auto"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     autoFocus

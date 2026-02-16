@@ -105,16 +105,22 @@ export default function Home() {
     })
   }
 
-  // Initialize shared agent account with zero balances (Clean Slate)
+  // Initialize/Reset shared agent account to 0 (Strict Clean State)
   useEffect(() => {
-    if (user && db && !agentData && !isAgentLoading && userProfile) {
-      setDocumentNonBlocking(doc(db, "agent_accounts", SHARED_AGENT_ID), {
-        id: SHARED_AGENT_ID,
-        name: "Agen Emerald Utama",
-        cashBalance: 0,
-        digitalBalance: 0,
-        totalBalance: 0
-      }, { merge: true })
+    if (user && db && !isAgentLoading && userProfile) {
+      // Pengecekan apakah data masih mengandung nilai mock lama
+      const isMockData = agentData?.totalBalance === 25550000 || agentData?.cashBalance === 5250000;
+      
+      if (!agentData || isMockData) {
+        setDocumentNonBlocking(doc(db, "agent_accounts", SHARED_AGENT_ID), {
+          id: SHARED_AGENT_ID,
+          name: "Agen Emerald Utama",
+          cashBalance: 0,
+          digitalBalance: 0,
+          totalBalance: 0,
+          lastInitialized: new Date().toISOString()
+        }, { merge: true })
+      }
     }
   }, [user, agentData, db, isAgentLoading, userProfile])
 
@@ -271,11 +277,15 @@ export default function Home() {
 
       <main className="flex-1 space-y-8 pt-6">
         <section className="px-5">
-          <BalanceCard 
-            total={agentData?.totalBalance || 0}
-            cashBalance={agentData?.cashBalance || 0} 
-            digitalBalance={agentData?.digitalBalance || 0} 
-          />
+          {isAgentLoading ? (
+            <div className="h-40 w-full bg-[#1e1e1e] animate-pulse rounded-[2rem] border border-white/5" />
+          ) : (
+            <BalanceCard 
+              total={agentData?.totalBalance || 0}
+              cashBalance={agentData?.cashBalance || 0} 
+              digitalBalance={agentData?.digitalBalance || 0} 
+            />
+          )}
         </section>
 
         <section className="px-6 space-y-4">

@@ -439,9 +439,14 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
   // Force focus when open to trigger virtual keyboard
   useEffect(() => {
     if (open) {
-      setTimeout(() => {
-        inputRef.current?.focus()
-      }, 150)
+      const timer = setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.focus();
+          // Trick to ensure keyboard pops up on mobile
+          inputRef.current.click();
+        }
+      }, 200);
+      return () => clearTimeout(timer);
     }
   }, [open])
 
@@ -482,7 +487,10 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
               align="start"
               side="bottom"
               sideOffset={4}
-              onOpenAutoFocus={(e) => e.preventDefault()}
+              onOpenAutoFocus={(e) => {
+                // Prevent Radix from stealing focus so our manual focus works
+                e.preventDefault();
+              }}
             >
               <div className="p-3 border-b border-white/5 pointer-events-auto">
                 <div className="relative">
@@ -493,6 +501,7 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
                     className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    autoComplete="off"
                   />
                 </div>
               </div>

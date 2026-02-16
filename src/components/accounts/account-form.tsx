@@ -61,12 +61,17 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
   const [bankOpen, setBankOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   
-  // Force focus search input when bank selection opens
+  // Force focus search input when bank selection opens to trigger virtual keyboard
   useEffect(() => {
     if (bankOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus()
-      }, 150)
+      const timer = setTimeout(() => {
+        if (searchInputRef.current) {
+          searchInputRef.current.focus();
+          // Direct interaction often required for mobile keyboard
+          searchInputRef.current.click();
+        }
+      }, 200);
+      return () => clearTimeout(timer);
     }
   }, [bankOpen])
 
@@ -261,7 +266,10 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                       align="start"
                       side="bottom"
                       sideOffset={4}
-                      onOpenAutoFocus={(e) => e.preventDefault()}
+                      onOpenAutoFocus={(e) => {
+                        // Bypass Radix focus trap to allow manual focus trigger
+                        e.preventDefault();
+                      }}
                     >
                       <div className="p-3 border-b border-white/5 pointer-events-auto">
                         <div className="relative">
@@ -272,6 +280,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                             className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
                             value={bankSearch}
                             onChange={(e) => setBankSearch(e.target.value)}
+                            autoComplete="off"
                           />
                         </div>
                       </div>

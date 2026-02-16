@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -36,12 +37,11 @@ export default function Home() {
     try {
       await signInWithPopup(auth, provider)
     } catch (error: any) {
-      console.warn("Login info:", error.code)
       if (error.code === 'auth/operation-not-allowed') {
         toast({
           variant: "destructive",
           title: "Konfigurasi Diperlukan",
-          description: "Google Sign-In belum diaktifkan di Firebase Console (Authentication > Sign-in Method).",
+          description: "Google Sign-In belum diaktifkan di Firebase Console.",
         })
       }
     }
@@ -84,7 +84,7 @@ export default function Home() {
       toast({
         variant: "destructive",
         title: "Kuota Admin Penuh",
-        description: "Maksimal 2 Admin diperbolehkan. Silakan daftar sebagai Kasir.",
+        description: "Maksimal 2 Admin diperbolehkan.",
       })
       return
     }
@@ -108,7 +108,6 @@ export default function Home() {
   // Initialize/Reset shared agent account to 0 (Strict Clean State)
   useEffect(() => {
     if (user && db && !isAgentLoading && userProfile) {
-      // Pengecekan apakah data masih mengandung nilai mock lama
       const isMockData = agentData?.totalBalance === 25550000 || agentData?.cashBalance === 5250000;
       
       if (!agentData || isMockData) {
@@ -128,7 +127,8 @@ export default function Home() {
     window.location.reload()
   }
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  // Optimized Loading State: Only block if we're sure we need to check auth for the first time
+  if (isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#121212]">
         <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />
@@ -136,7 +136,7 @@ export default function Home() {
     )
   }
 
-  // 1. Login Screen
+  // 1. Login Screen (if not authenticated)
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white text-center">
@@ -160,13 +160,22 @@ export default function Home() {
           <div className="p-4 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
             <div className="flex items-center gap-2 text-yellow-500 mb-1">
               <AlertCircle className="w-4 h-4" />
-              <span className="text-[10px] font-bold uppercase tracking-wider">Penting</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider">Info</span>
             </div>
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method) agar tombol di atas berfungsi.
+              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method).
             </p>
           </div>
         </div>
+      </div>
+    )
+  }
+
+  // Still loading profile but we have the user
+  if (isProfileLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-[#121212]">
+        <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />
       </div>
     )
   }
@@ -218,7 +227,6 @@ export default function Home() {
                 <h3 className="font-bold">Kasir</h3>
                 <p className="text-xs text-muted-foreground">Catat transaksi harian & mutasi kas.</p>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-[#00bfa5] opacity-0 group-hover:opacity-100" />
             </button>
           </div>
 
@@ -256,7 +264,6 @@ export default function Home() {
           </div>
         </div>
         
-        {/* Header Actions - Optimized */}
         <div className="flex items-center gap-2">
           <button 
             onClick={handleRefresh}

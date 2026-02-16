@@ -50,6 +50,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { CashAccount, Transaction } from "@/lib/types"
@@ -235,6 +236,12 @@ export default function CashAccountsPage() {
       {/* Mutation History Sheet - Full Screen */}
       <Sheet open={!!viewingMutationAccount} onOpenChange={(open) => !open && setViewingMutationAccount(null)}>
         <SheetContent side="bottom" className="h-full w-full bg-[#121212] border-none text-white p-0 overflow-hidden flex flex-col">
+          {/* Accessibility Header (Hidden Visually) */}
+          <SheetHeader className="sr-only">
+            <SheetTitle>Riwayat Mutasi: {viewingMutationAccount?.name}</SheetTitle>
+            <SheetDescription>Daftar riwayat transaksi keluar dan masuk pada akun ini.</SheetDescription>
+          </SheetHeader>
+
           {/* Custom Header for Full Screen */}
           <div className="sticky top-0 z-50 px-6 py-6 flex items-center justify-between bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
             <div className="flex items-center gap-4">

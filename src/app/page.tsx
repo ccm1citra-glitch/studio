@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -6,7 +5,7 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Sun, Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, CheckCircle2, RefreshCw } from "lucide-react"
+import { Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, CheckCircle2, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import { 
@@ -42,7 +41,7 @@ export default function Home() {
         toast({
           variant: "destructive",
           title: "Konfigurasi Diperlukan",
-          description: "Google Sign-In belum diaktifkan di Firebase Console.",
+          description: "Google Sign-In belum diaktifkan di Firebase Console (Authentication > Sign-in Method).",
         })
       }
     }
@@ -250,22 +249,22 @@ export default function Home() {
             </h1>
           </div>
         </div>
-        <div className="flex gap-2">
+        
+        {/* Header Actions - Optimized */}
+        <div className="flex items-center gap-2">
           <button 
             onClick={handleRefresh}
-            className="p-2.5 bg-[#1e1e1e] rounded-xl text-white border border-white/5 active:scale-95 transition-transform"
+            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-white border border-white/5 active:scale-95 transition-all"
             title="Refresh Data"
           >
             <RefreshCw className="w-5 h-5" />
           </button>
           <button 
             onClick={() => signOut(auth)}
-            className="p-2.5 bg-[#1e1e1e] rounded-xl text-red-400 border border-white/5 active:scale-95 transition-transform"
+            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-red-400 border border-white/5 active:scale-95 transition-all"
+            title="Log Out"
           >
             <LogIn className="w-5 h-5 rotate-180" />
-          </button>
-          <button className="p-2.5 bg-[#1e1e1e] rounded-xl text-yellow-500 border border-white/5 shadow-lg active:scale-95 transition-transform">
-            <Sun className="w-5 h-5 fill-current" />
           </button>
         </div>
       </header>

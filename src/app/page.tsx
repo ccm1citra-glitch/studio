@@ -5,7 +5,7 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
-import { Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, CheckCircle2, RefreshCw } from "lucide-react"
+import { Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import { 
@@ -17,7 +17,7 @@ import {
   useAuth,
   setDocumentNonBlocking
 } from "@/firebase"
-import { collection, query, orderBy, limit, doc, where } from "firebase/firestore"
+import { collection, query, doc, where } from "firebase/firestore"
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 import { cn } from "@/lib/utils"
 
@@ -25,6 +25,7 @@ const SHARED_AGENT_ID = "shared-agent-001"
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
+  const [refreshKey, setRefreshKey] = useState(0)
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const auth = useAuth()
@@ -50,7 +51,7 @@ export default function Home() {
   const userRef = useMemoFirebase(() => {
     if (!db || !user) return null
     return doc(db, "users", user.uid)
-  }, [db, user])
+  }, [db, user, refreshKey])
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef)
 
   // Query to count existing admins
@@ -61,7 +62,7 @@ export default function Home() {
       where("agentAccountId", "==", SHARED_AGENT_ID),
       where("role", "==", "admin")
     )
-  }, [db, user])
+  }, [db, user, refreshKey])
   const { data: existingAdmins, isLoading: isAdminsLoading } = useCollection(adminsQuery)
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
@@ -71,7 +72,7 @@ export default function Home() {
   const agentRef = useMemoFirebase(() => {
     if (!db || !user || !sharedAccountId) return null
     return doc(db, "agent_accounts", sharedAccountId)
-  }, [db, user, sharedAccountId])
+  }, [db, user, sharedAccountId, refreshKey])
 
   const { data: agentData, isLoading: isAgentLoading } = useDoc(agentRef)
 
@@ -123,10 +124,14 @@ export default function Home() {
   }, [user, agentData, db, isAgentLoading, userProfile])
 
   const handleRefresh = () => {
-    window.location.reload()
+    setRefreshKey(prev => prev + 1)
+    toast({
+      title: "Sinkronisasi",
+      description: "Menyegarkan data dari database...",
+    })
   }
 
-  // Unified Loading State: Wait for both Auth and (if logged in) User Profile to be certain
+  // Unified Loading State
   const isSystemLoading = isUserLoading || (user && isProfileLoading);
 
   if (isSystemLoading) {
@@ -137,7 +142,7 @@ export default function Home() {
     )
   }
 
-  // 1. Login Screen (if not authenticated)
+  // 1. Login Screen
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white text-center">
@@ -164,7 +169,7 @@ export default function Home() {
               <span className="text-[10px] font-bold uppercase tracking-wider">Info</span>
             </div>
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method).
+              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method) agar tombol di atas berfungsi.
             </p>
           </div>
         </div>
@@ -172,7 +177,7 @@ export default function Home() {
     )
   }
 
-  // 2. Role Selection Screen (Registration)
+  // 2. Role Selection Screen
   if (!userProfile) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white">

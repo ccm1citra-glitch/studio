@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -76,9 +77,9 @@ export default function CashAccountsPage() {
 
   // Fetch Cash Accounts
   const accountsQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !user) return null
     return query(collection(db, "agent_accounts", SHARED_AGENT_ID, "cash_accounts"))
-  }, [db])
+  }, [db, user])
   const { data: accounts, isLoading } = useCollection<CashAccount>(accountsQuery)
 
   const handleDelete = (accountId: string) => {
@@ -299,15 +300,16 @@ export default function CashAccountsPage() {
 
 function MutationList({ accountId }: { accountId: string }) {
   const db = useFirestore()
+  const { user } = useUser()
   
   // Query for transactions
   const txQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !user) return null
     return query(
       collection(db, "agent_accounts", SHARED_AGENT_ID, "transactions"),
       orderBy("date", "desc")
     )
-  }, [db, accountId])
+  }, [db, user, accountId])
 
   const { data: allTransactions, isLoading } = useCollection<Transaction>(txQuery)
 

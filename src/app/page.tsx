@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from "react"
@@ -65,15 +66,15 @@ export default function Home() {
       where("role", "==", "admin")
     )
   }, [db, user, refreshKey])
-  const { data: existingAdmins, isLoading: isAdminsLoading } = useCollection(adminsQuery)
+  const { data: existingAdmins } = useCollection(adminsQuery)
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
 
   // Fetch ALL Cash Accounts
   const cashAccountsQuery = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !user) return null
     return query(collection(db, "agent_accounts", SHARED_AGENT_ID, "cash_accounts"))
-  }, [db, refreshKey])
+  }, [db, user, refreshKey])
   const { data: cashAccounts, isLoading: isCashAccountsLoading } = useCollection<CashAccount>(cashAccountsQuery)
 
   // Calculate dynamic balances

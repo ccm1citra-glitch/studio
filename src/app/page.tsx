@@ -285,7 +285,9 @@ export default function Home() {
             <BalanceCard 
               total={balances.total}
               cashBalance={balances.cash} 
-              digitalBalance={balances.digital} 
+              digitalBalance={balances.digital}
+              accounts={cashAccounts || []}
+              isAdmin={userProfile?.role === 'admin'}
             />
           )}
         </section>

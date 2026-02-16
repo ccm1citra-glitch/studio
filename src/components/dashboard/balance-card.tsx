@@ -1,15 +1,19 @@
 "use client"
 
-import { Wallet } from "lucide-react"
+import { Wallet, ArrowDownToLine } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { CashAccount } from "@/lib/types"
+import { SettlementDialog } from "./settlement-dialog"
 
 interface BalanceCardProps {
   total: number
   cashBalance: number
   digitalBalance: number
+  accounts: CashAccount[]
+  isAdmin?: boolean
 }
 
-export function BalanceCard({ total, cashBalance, digitalBalance }: BalanceCardProps) {
+export function BalanceCard({ total, cashBalance, digitalBalance, accounts, isAdmin }: BalanceCardProps) {
   const router = useRouter()
   
   const formatCurrency = (amount: number) => {
@@ -20,13 +24,26 @@ export function BalanceCard({ total, cashBalance, digitalBalance }: BalanceCardP
 
   return (
     <div className="bg-[#00695c] rounded-[2rem] p-5 text-white shadow-2xl relative overflow-hidden">
-      <button 
-        onClick={() => router.push('/accounts')}
-        className="absolute top-4 right-4 p-2 bg-white/10 rounded-xl backdrop-blur-md hover:bg-white/20 transition-all active:scale-90"
-        title="Manajemen Akun Kas"
-      >
-        <Wallet className="w-5 h-5 opacity-90" />
-      </button>
+      <div className="absolute top-4 right-4 flex gap-2">
+        {isAdmin && (
+          <SettlementDialog accounts={accounts}>
+            <button 
+              className="p-2 bg-white/10 rounded-xl backdrop-blur-md hover:bg-white/20 transition-all active:scale-90"
+              title="Settlement Merchant"
+            >
+              <ArrowDownToLine className="w-5 h-5 opacity-90" />
+            </button>
+          </SettlementDialog>
+        )}
+        
+        <button 
+          onClick={() => router.push('/accounts')}
+          className="p-2 bg-white/10 rounded-xl backdrop-blur-md hover:bg-white/20 transition-all active:scale-90"
+          title="Manajemen Akun Kas"
+        >
+          <Wallet className="w-5 h-5 opacity-90" />
+        </button>
+      </div>
 
       <div className="space-y-3">
         <div>

@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/select"
 import { CashAccount } from "@/lib/types"
 import { useState, useEffect } from "react"
+import { Search } from "lucide-react"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 const formSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter"),
@@ -49,6 +51,7 @@ interface AccountFormProps {
 export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountFormProps) {
   const db = useFirestore()
   const [displayBalance, setDisplayBalance] = useState("")
+  const [bankSearch, setBankSearch] = useState("")
   
   // Fetch existing bank accounts for settlement target selection
   const bankAccountsQuery = useMemoFirebase(() => {
@@ -60,6 +63,10 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
   }, [db, agentAccountId])
   
   const { data: bankAccounts } = useCollection<CashAccount>(bankAccountsQuery)
+
+  const filteredBanks = bankAccounts?.filter(acc => 
+    acc.name.toLowerCase().includes(bankSearch.toLowerCase())
+  ) || []
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -218,14 +225,32 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                         <SelectValue placeholder="Pilih akun bank tujuan" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent className="bg-[#1e1e1e] border-white/10 text-white">
-                      {bankAccounts && bankAccounts.length > 0 ? (
-                        bankAccounts.map(acc => (
-                          <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
-                        ))
-                      ) : (
-                        <SelectItem value="none" disabled>Belum ada akun bank tersedia</SelectItem>
-                      )}
+                    <SelectContent className="bg-[#1e1e1e] border-white/10 text-white p-0">
+                      <div className="p-2 border-b border-white/5 sticky top-0 bg-[#1e1e1e] z-10">
+                        <div className="relative">
+                          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                          <Input 
+                            placeholder="Cari bank..." 
+                            className="h-8 pl-7 text-[11px] bg-white/5 border-white/10 rounded-lg focus-visible:ring-0"
+                            value={bankSearch}
+                            onChange={(e) => setBankSearch(e.target.value)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          />
+                        </div>
+                      </div>
+                      <ScrollArea className="h-40">
+                        {filteredBanks.length > 0 ? (
+                          filteredBanks.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id} className="rounded-lg">
+                              {acc.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <div className="py-4 text-center text-[10px] text-muted-foreground italic">
+                            {bankAccounts && bankAccounts.length > 0 ? "Bank tidak ditemukan" : "Belum ada akun bank tersedia"}
+                          </div>
+                        )}
+                      </ScrollArea>
                     </SelectContent>
                   </Select>
                   <FormDescription className="text-[10px]">Pilih akun bank untuk menampung dana cair</FormDescription>

@@ -17,7 +17,8 @@ import {
   ArrowLeftRight,
   Info,
   ChevronRight,
-  Loader2
+  Loader2,
+  Search
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useForm } from "react-hook-form"
@@ -44,6 +45,7 @@ import {
 import { useFirestore, useUser, updateDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 type InternalTxType = 'inject' | 'deposit' | 'adjustment' | 'transfer'
 
@@ -425,6 +427,13 @@ function FormHeader({ title, onBack }: { title: string, onBack: () => void }) {
 }
 
 function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: any) {
+  const [searchTerm, setSearchTerm] = useState("")
+
+  const filteredAccounts = accounts.filter((acc: any) => 
+    acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    acc.type.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
   return (
     <FormField
       control={control}
@@ -438,12 +447,35 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
                 <SelectValue placeholder="Pilih akun" />
               </SelectTrigger>
             </FormControl>
-            <SelectContent className="bg-[#1e1e1e] border-white/10 text-white">
-              {accounts.map((acc: any) => (
-                <SelectItem key={acc.id} value={acc.id}>
-                  {acc.name} (Rp {new Intl.NumberFormat('id-ID').format(acc.balance)})
-                </SelectItem>
-              ))}
+            <SelectContent className="bg-[#1e1e1e] border-white/10 text-white p-0">
+              <div className="p-2 border-b border-white/5 sticky top-0 bg-[#1e1e1e] z-10">
+                <div className="relative">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                  <Input 
+                    placeholder="Cari akun..." 
+                    className="h-8 pl-7 text-[11px] bg-white/5 border-white/10 rounded-lg focus-visible:ring-0"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+              <ScrollArea className="h-60">
+                {filteredAccounts.length > 0 ? (
+                  filteredAccounts.map((acc: any) => (
+                    <SelectItem key={acc.id} value={acc.id} className="rounded-lg">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-xs">{acc.name}</span>
+                        <span className="text-[9px] text-muted-foreground uppercase">{acc.type} • Rp {new Intl.NumberFormat('id-ID').format(acc.balance)}</span>
+                      </div>
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="py-4 text-center text-[10px] text-muted-foreground italic">
+                    Akun tidak ditemukan
+                  </div>
+                )}
+              </ScrollArea>
             </SelectContent>
           </Select>
           <FormMessage />

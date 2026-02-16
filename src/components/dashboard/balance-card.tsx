@@ -1,6 +1,6 @@
 "use client"
 
-import { Settings } from "lucide-react"
+import { Wallet } from "lucide-react"
 
 interface BalanceCardProps {
   total: number
@@ -17,9 +17,12 @@ export function BalanceCard({ total, cashBalance, digitalBalance }: BalanceCardP
 
   return (
     <div className="bg-[#00695c] rounded-[2rem] p-5 text-white shadow-2xl relative overflow-hidden">
-      {/* Settings Icon - Positioned smaller */}
-      <button className="absolute top-4 right-4 p-1.5 bg-white/10 rounded-lg backdrop-blur-md">
-        <Settings className="w-4 h-4 opacity-80" />
+      {/* Wallet Icon - Placeholder for Cash Account Management */}
+      <button 
+        className="absolute top-4 right-4 p-1.5 bg-white/10 rounded-lg backdrop-blur-md hover:bg-white/20 transition-colors"
+        title="Manajemen Akun Kas"
+      >
+        <Wallet className="w-4 h-4 opacity-80" />
       </button>
 
       <div className="space-y-3">

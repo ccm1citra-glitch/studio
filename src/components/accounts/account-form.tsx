@@ -237,14 +237,20 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                             !field.value && "text-muted-foreground"
                           )}
                         >
-                          {field.value
-                            ? bankAccounts?.find((acc) => acc.id === field.value)?.name
-                            : "Pilih akun bank tujuan"}
+                          <span className="truncate">
+                            {field.value
+                              ? bankAccounts?.find((acc) => acc.id === field.value)?.name
+                              : "Pilih akun bank tujuan"}
+                          </span>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white" align="start">
+                    <PopoverContent 
+                      className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[60]" 
+                      align="start"
+                      onOpenAutoFocus={(e) => e.preventDefault()}
+                    >
                       <div className="p-3 border-b border-white/5">
                         <div className="relative">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

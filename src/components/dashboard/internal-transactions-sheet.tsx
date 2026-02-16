@@ -149,25 +149,6 @@ function MenuButton({ icon: Icon, label, description, color, onClick }: any) {
   )
 }
 
-// --- FORM SCHEMAS ---
-
-const baseSchema = z.object({
-  accountId: z.string().min(1, "Pilih akun"),
-  amount: z.coerce.number().min(1, "Jumlah minimal Rp 1"),
-})
-
-const adjustmentSchema = baseSchema.extend({
-  reason: z.string().min(5, "Alasan minimal 5 karakter"),
-})
-
-const transferSchema = z.object({
-  fromAccountId: z.string().min(1, "Pilih akun asal"),
-  toAccountId: z.string().min(1, "Pilih akun tujuan"),
-  amount: z.coerce.number().min(1, "Jumlah minimal Rp 1"),
-  fee: z.coerce.number().min(0),
-  feeSource: z.enum(["sender", "receiver"])
-})
-
 // --- FORMS ---
 
 function InjectForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
@@ -424,6 +405,23 @@ function TransferForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
 
 // --- UTILITIES ---
 
+const baseSchema = z.object({
+  accountId: z.string().min(1, "Pilih akun"),
+  amount: z.coerce.number().min(1, "Jumlah minimal Rp 1"),
+})
+
+const adjustmentSchema = baseSchema.extend({
+  reason: z.string().min(5, "Alasan minimal 5 karakter"),
+})
+
+const transferSchema = z.object({
+  fromAccountId: z.string().min(1, "Pilih akun asal"),
+  toAccountId: z.string().min(1, "Pilih akun tujuan"),
+  amount: z.coerce.number().min(1, "Jumlah minimal Rp 1"),
+  fee: z.coerce.number().min(0),
+  feeSource: z.enum(["sender", "receiver"])
+})
+
 function FormHeader({ title, onBack }: { title: string, onBack: () => void }) {
   return (
     <div className="flex items-center justify-between mb-4">
@@ -460,14 +458,20 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
                     !field.value && "text-muted-foreground"
                   )}
                 >
-                  {field.value
-                    ? accounts.find((acc: any) => acc.id === field.value)?.name
-                    : "Pilih akun"}
+                  <span className="truncate">
+                    {field.value
+                      ? accounts.find((acc: any) => acc.id === field.value)?.name
+                      : "Pilih akun"}
+                  </span>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </FormControl>
             </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white" align="start">
+            <PopoverContent 
+              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[60]" 
+              align="start"
+              onOpenAutoFocus={(e) => e.preventDefault()}
+            >
               <div className="p-3 border-b border-white/5">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

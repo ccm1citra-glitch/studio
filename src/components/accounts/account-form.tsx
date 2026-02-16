@@ -241,7 +241,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Cari Nama Akun Tujuan</FormLabel>
-                  <Popover open={bankOpen} onOpenChange={setBankOpen}>
+                  <Popover open={bankOpen} onOpenChange={setBankOpen} modal={false}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button

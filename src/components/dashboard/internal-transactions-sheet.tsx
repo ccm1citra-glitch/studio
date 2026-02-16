@@ -462,7 +462,7 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
       render={({ field }) => (
         <FormItem className="flex flex-col">
           <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">{label}</FormLabel>
-          <Popover open={open} onOpenChange={setOpen}>
+          <Popover open={open} onOpenChange={setOpen} modal={false}>
             <PopoverTrigger asChild>
               <FormControl>
                 <Button
@@ -488,7 +488,7 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
               side="bottom"
               sideOffset={4}
               onOpenAutoFocus={(e) => {
-                // Prevent Radix from stealing focus so our manual focus works
+                // Bypass Radix focus trap to allow manual focus trigger
                 e.preventDefault();
               }}
             >

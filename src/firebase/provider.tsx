@@ -62,15 +62,12 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   firestore,
   auth,
 }) => {
-  // Use a hint from localStorage to avoid initial loading flash if user was logged in
-  const [userAuthState, setUserAuthState] = useState<UserAuthState>(() => {
-    // Check if we have an auth hint in a safe way for SSR
-    const hasAuthHint = typeof window !== 'undefined' && localStorage.getItem('bc_auth_hint') === 'true';
-    return {
-      user: null,
-      isUserLoading: !hasAuthHint, 
-      userError: null,
-    };
+  // Always start with isUserLoading: true to match server rendering.
+  // We will check auth state and hints inside useEffect.
+  const [userAuthState, setUserAuthState] = useState<UserAuthState>({
+    user: null,
+    isUserLoading: true,
+    userError: null,
   });
 
   // Effect to subscribe to Firebase auth state changes
@@ -80,30 +77,36 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
 
-    // Try to get current user immediately if available (faster than onAuthStateChanged)
+    // On client mount, check if there's an immediate user or hint
     const immediateUser = auth.currentUser;
-    if (immediateUser) {
-      setUserAuthState({ user: immediateUser, isUserLoading: false, userError: null });
-      localStorage.setItem('bc_auth_hint', 'true');
+    const hasAuthHint = localStorage.getItem('bc_auth_hint') === 'true';
+
+    // If there's no hint, we can stop loading early to show the login screen faster
+    if (!immediateUser && !hasAuthHint) {
+      setUserAuthState(prev => ({ ...prev, isUserLoading: false }));
     }
 
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      (firebaseUser) => {
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
-        if (firebaseUser) {
-          localStorage.setItem('bc_auth_hint', 'true');
-        } else {
+    const unsubscribe = onSnapshotAuth(auth);
+    return () => unsubscribe();
+
+    function onSnapshotAuth(authInstance: Auth) {
+      return onAuthStateChanged(
+        authInstance,
+        (firebaseUser) => {
+          setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+          if (firebaseUser) {
+            localStorage.setItem('bc_auth_hint', 'true');
+          } else {
+            localStorage.removeItem('bc_auth_hint');
+          }
+        },
+        (error) => {
+          console.error("FirebaseProvider: onAuthStateChanged error:", error);
+          setUserAuthState({ user: null, isUserLoading: false, userError: error });
           localStorage.removeItem('bc_auth_hint');
         }
-      },
-      (error) => {
-        console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error });
-        localStorage.removeItem('bc_auth_hint');
-      }
-    );
-    return () => unsubscribe();
+      );
+    }
   }, [auth]);
 
   // Memoize the context value

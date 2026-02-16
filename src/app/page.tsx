@@ -70,9 +70,11 @@ export default function Home() {
   // Shared data references
   const sharedAccountId = userProfile?.agentAccountId || SHARED_AGENT_ID
   const agentRef = useMemoFirebase(() => {
-    if (!db || !sharedAccountId) return null
+    // CRITICAL: Ensure we only attempt to fetch if the user is authenticated
+    // and we have a database instance.
+    if (!db || !user || !sharedAccountId) return null
     return doc(db, "agent_accounts", sharedAccountId)
-  }, [db, sharedAccountId])
+  }, [db, user, sharedAccountId])
 
   const { data: agentData, isLoading: isAgentLoading } = useDoc(agentRef)
 

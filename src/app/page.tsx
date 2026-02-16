@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -63,7 +62,7 @@ export default function Home() {
       where("role", "==", "admin")
     )
   }, [db, user])
-  const { data: existingAdmins } = useCollection(adminsQuery)
+  const { data: existingAdmins, isLoading: isAdminsLoading } = useCollection(adminsQuery)
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
 
@@ -127,8 +126,10 @@ export default function Home() {
     window.location.reload()
   }
 
-  // Optimized Loading State: Only block if we're sure we need to check auth for the first time
-  if (isUserLoading) {
+  // Unified Loading State: Wait for both Auth and (if logged in) User Profile to be certain
+  const isSystemLoading = isUserLoading || (user && isProfileLoading);
+
+  if (isSystemLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#121212]">
         <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />
@@ -167,15 +168,6 @@ export default function Home() {
             </p>
           </div>
         </div>
-      </div>
-    )
-  }
-
-  // Still loading profile but we have the user
-  if (isProfileLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#121212]">
-        <Loader2 className="w-8 h-8 text-[#00bfa5] animate-spin" />
       </div>
     )
   }
@@ -232,7 +224,7 @@ export default function Home() {
 
           <div className="pt-4 text-center">
             <p className="text-[11px] text-muted-foreground">
-              Admin terdaftar: <span className="text-white font-bold">{adminCount}/2</span>
+              Admin terdaftar: <span className="text-white font-bold">{isAdminsLoading ? '...' : adminCount}/2</span>
             </p>
           </div>
         </div>

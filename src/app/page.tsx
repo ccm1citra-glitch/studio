@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useMemo } from "react"
 import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
@@ -15,11 +15,11 @@ import {
   useDoc,
   useMemoFirebase,
   useAuth,
-  setDocumentNonBlocking
 } from "@/firebase"
 import { collection, query, doc, where } from "firebase/firestore"
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 import { cn } from "@/lib/utils"
+import { CashAccount } from "@/lib/types"
 
 const SHARED_AGENT_ID = "shared-agent-001"
 
@@ -67,14 +67,28 @@ export default function Home() {
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
 
-  // Shared data references
-  const sharedAccountId = userProfile?.agentAccountId || SHARED_AGENT_ID
-  const agentRef = useMemoFirebase(() => {
-    if (!db || !user || !sharedAccountId) return null
-    return doc(db, "agent_accounts", sharedAccountId)
-  }, [db, user, sharedAccountId, refreshKey])
+  // Fetch ALL Cash Accounts for the agent to calculate totals
+  const cashAccountsQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, "agent_accounts", SHARED_AGENT_ID, "cash_accounts"))
+  }, [db, refreshKey])
+  const { data: cashAccounts, isLoading: isCashAccountsLoading } = useCollection<CashAccount>(cashAccountsQuery)
 
-  const { data: agentData, isLoading: isAgentLoading } = useDoc(agentRef)
+  // Calculate dynamic balances from all accounts
+  const balances = useMemo(() => {
+    if (!cashAccounts) return { total: 0, cash: 0, digital: 0 }
+    
+    return cashAccounts.reduce((acc, account) => {
+      const balance = Number(account.balance) || 0
+      if (account.type === 'cash') {
+        acc.cash += balance
+      } else {
+        acc.digital += balance
+      }
+      acc.total += balance
+      return acc
+    }, { total: 0, cash: 0, digital: 0 })
+  }, [cashAccounts])
 
   // Registration Handler
   const handleRegister = (role: 'admin' | 'kasir') => {
@@ -97,7 +111,10 @@ export default function Home() {
       agentAccountId: SHARED_AGENT_ID
     }
     
-    setDocumentNonBlocking(doc(db, "users", user.uid), newUserProfile, { merge: true })
+    const userRef = doc(db, "users", user.uid)
+    import("@/firebase").then(({ setDocumentNonBlocking }) => {
+      setDocumentNonBlocking(userRef, newUserProfile, { merge: true })
+    })
     
     toast({
       title: "Pendaftaran Berhasil",
@@ -105,29 +122,11 @@ export default function Home() {
     })
   }
 
-  // Initialize/Reset shared agent account to 0 (Strict Clean State)
-  useEffect(() => {
-    if (user && db && !isAgentLoading && userProfile) {
-      const isMockData = agentData?.totalBalance === 25550000 || agentData?.cashBalance === 5250000;
-      
-      if (!agentData || isMockData) {
-        setDocumentNonBlocking(doc(db, "agent_accounts", SHARED_AGENT_ID), {
-          id: SHARED_AGENT_ID,
-          name: "Agen Emerald Utama",
-          cashBalance: 0,
-          digitalBalance: 0,
-          totalBalance: 0,
-          lastInitialized: new Date().toISOString()
-        }, { merge: true })
-      }
-    }
-  }, [user, agentData, db, isAgentLoading, userProfile])
-
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1)
     toast({
       title: "Sinkronisasi",
-      description: "Menyegarkan data dari database...",
+      description: "Menyegarkan data saldo dari semua akun kas...",
     })
   }
 
@@ -169,7 +168,7 @@ export default function Home() {
               <span className="text-[10px] font-bold uppercase tracking-wider">Info</span>
             </div>
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Pastikan Google Sign-In sudah aktif di Firebase Console (Authentication {'>'} Sign-in Method) agar tombol di atas berfungsi.
+              Pastikan Google Sign-In sudah aktif di Firebase Console agar tombol di atas berfungsi.
             </p>
           </div>
         </div>
@@ -240,7 +239,6 @@ export default function Home() {
   // 3. Main Dashboard
   return (
     <div className="flex flex-col min-h-screen bg-[#121212] text-white pb-24">
-      {/* Header */}
       <header className="sticky top-0 z-50 px-6 py-4 flex justify-between items-center bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#00bfa5] to-[#00695c] flex items-center justify-center border-2 border-white/10">
@@ -281,13 +279,13 @@ export default function Home() {
 
       <main className="flex-1 space-y-8 pt-6">
         <section className="px-5">
-          {isAgentLoading ? (
+          {isCashAccountsLoading ? (
             <div className="h-40 w-full bg-[#1e1e1e] animate-pulse rounded-[2rem] border border-white/5" />
           ) : (
             <BalanceCard 
-              total={agentData?.totalBalance || 0}
-              cashBalance={agentData?.cashBalance || 0} 
-              digitalBalance={agentData?.digitalBalance || 0} 
+              total={balances.total}
+              cashBalance={balances.cash} 
+              digitalBalance={balances.digital} 
             />
           )}
         </section>

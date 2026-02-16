@@ -36,18 +36,24 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if isSignedIn(); // Allow listing to check admin quota
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     match /agent_accounts/{agentAccountId} {
-      allow get: if isSignedIn(); // Allow reading agent data if signed in for prototype
+      allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isSignedIn(); // Allow any signed in user to initialize agent account in prototype
+      allow create: if isSignedIn();
       allow update: if isSignedIn() && (isAdmin() || belongsToAgent(agentAccountId));
       allow delete: if isAdmin();
+    }
+
+    match /agent_accounts/{agentAccountId}/cash_accounts/{accountId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() && belongsToAgent(agentAccountId);
+      allow delete: if isAdmin() && belongsToAgent(agentAccountId);
     }
 
     match /agent_accounts/{agentAccountId}/transactions/{transactionId} {

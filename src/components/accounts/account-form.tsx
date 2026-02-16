@@ -35,7 +35,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { CashAccount } from "@/lib/types"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Search, ChevronsUpDown, Check } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
@@ -59,7 +59,17 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
   const [displayBalance, setDisplayBalance] = useState("")
   const [bankSearch, setBankSearch] = useState("")
   const [bankOpen, setBankOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   
+  // Force focus search input when bank selection opens
+  useEffect(() => {
+    if (bankOpen) {
+      setTimeout(() => {
+        searchInputRef.current?.focus()
+      }, 150)
+    }
+  }, [bankOpen])
+
   // Fetch existing bank accounts for settlement target selection
   const bankAccountsQuery = useMemoFirebase(() => {
     if (!db) return null
@@ -225,7 +235,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
               name="settlementTargetId"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Akun Tujuan Settlement</FormLabel>
+                  <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Cari Nama Akun Tujuan</FormLabel>
                   <Popover open={bankOpen} onOpenChange={setBankOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -240,14 +250,14 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                           <span className="truncate">
                             {field.value
                               ? bankAccounts?.find((acc) => acc.id === field.value)?.name
-                              : "Pilih akun bank tujuan"}
+                              : "Cari Nama Akun..."}
                           </span>
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent 
-                      className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl" 
+                      className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl pointer-events-auto" 
                       align="start"
                       side="bottom"
                       sideOffset={4}
@@ -256,16 +266,16 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                       <div className="p-3 border-b border-white/5 pointer-events-auto">
                         <div className="relative">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            placeholder="Cari bank..."
-                            className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30 pointer-events-auto"
+                          <input
+                            ref={searchInputRef}
+                            placeholder="Ketik nama bank..."
+                            className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
                             value={bankSearch}
                             onChange={(e) => setBankSearch(e.target.value)}
-                            autoFocus
                           />
                         </div>
                       </div>
-                      <ScrollArea className="h-64">
+                      <ScrollArea className="h-64 pointer-events-auto">
                         <div className="p-1">
                           {filteredBanks.length > 0 ? (
                             filteredBanks.map((acc) => (
@@ -295,7 +305,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                       </ScrollArea>
                     </PopoverContent>
                   </Popover>
-                  <FormDescription className="text-[10px]">Pilih akun bank untuk menampung dana cair</FormDescription>
+                  <FormDescription className="text-[10px]">Cari & pilih akun bank untuk menampung dana cair</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

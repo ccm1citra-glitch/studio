@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { 
   Sheet, 
   SheetContent, 
@@ -431,9 +431,19 @@ function FormHeader({ title, onBack }: { title: string, onBack: () => void }) {
   )
 }
 
-function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: any) {
+function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: any) {
   const [searchTerm, setSearchTerm] = useState("")
   const [open, setOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Force focus when open to trigger virtual keyboard
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => {
+        inputRef.current?.focus()
+      }, 150)
+    }
+  }, [open])
 
   const filteredAccounts = accounts.filter((acc: any) => 
     acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -461,14 +471,14 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
                   <span className="truncate">
                     {field.value
                       ? accounts.find((acc: any) => acc.id === field.value)?.name
-                      : "Pilih akun"}
+                      : "Cari & Pilih Akun..."}
                   </span>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </FormControl>
             </PopoverTrigger>
             <PopoverContent 
-              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl" 
+              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl pointer-events-auto" 
               align="start"
               side="bottom"
               sideOffset={4}
@@ -477,16 +487,16 @@ function AccountSelect({ control, name, accounts, label = "Pilih Akun Kas" }: an
               <div className="p-3 border-b border-white/5 pointer-events-auto">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Cari akun..."
-                    className="h-10 pl-10 bg-white/5 border-white/10 rounded-lg text-sm focus-visible:ring-[#00bfa5]/30 pointer-events-auto"
+                  <input
+                    ref={inputRef}
+                    placeholder="Ketik nama akun..."
+                    className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    autoFocus
                   />
                 </div>
               </div>
-              <ScrollArea className="h-64">
+              <ScrollArea className="h-64 pointer-events-auto">
                 <div className="p-1">
                   {filteredAccounts.length > 0 ? (
                     filteredAccounts.map((acc: any) => (

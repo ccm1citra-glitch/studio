@@ -6,9 +6,11 @@ import * as z from "zod"
 import { 
   useFirestore, 
   setDocumentNonBlocking, 
-  updateDocumentNonBlocking 
+  updateDocumentNonBlocking,
+  useCollection,
+  useMemoFirebase
 } from "@/firebase"
-import { doc, collection } from "firebase/firestore"
+import { doc, collection, query, where } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -28,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { CashAccount } from "@/lib/types"
+import { useState, useEffect } from "react"
 
 const formSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter"),
@@ -45,7 +48,19 @@ interface AccountFormProps {
 
 export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountFormProps) {
   const db = useFirestore()
+  const [displayBalance, setDisplayBalance] = useState("")
   
+  // Fetch existing bank accounts for settlement target selection
+  const bankAccountsQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(
+      collection(db, "agent_accounts", agentAccountId, "cash_accounts"),
+      where("type", "==", "bank")
+    )
+  }, [db, agentAccountId])
+  
+  const { data: bankAccounts } = useCollection<CashAccount>(bankAccountsQuery)
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -59,6 +74,24 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
 
   const watchType = form.watch("type")
 
+  // Sync display balance with initial value
+  useEffect(() => {
+    if (initialData?.balance !== undefined) {
+      setDisplayBalance(new Intl.NumberFormat('id-ID').format(initialData.balance))
+    }
+  }, [initialData])
+
+  const handleBalanceChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (val: number) => void) => {
+    const rawValue = e.target.value.replace(/[^0-9]/g, "")
+    const numValue = rawValue === "" ? 0 : parseInt(rawValue, 10)
+    
+    // Update numeric value in form
+    onChange(numValue)
+    
+    // Update display value with formatting
+    setDisplayBalance(new Intl.NumberFormat('id-ID').format(numValue))
+  }
+
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!db) return
 
@@ -68,7 +101,10 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
     const accountData = {
       ...values,
       id: accountId,
-      agentAccountId: agentAccountId
+      agentAccountId: agentAccountId,
+      // Ensure numeric types
+      balance: Number(values.balance),
+      mdrRate: watchType === 'merchant' ? Number(values.mdrRate) : 0,
     }
 
     if (initialData) {
@@ -130,8 +166,14 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
               <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Saldo Awal</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">Rp</span>
-                  <Input type="number" className="h-12 pl-12 bg-white/5 border-white/10 rounded-xl font-bold" {...field} />
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-[#00bfa5]">Rp</span>
+                  <Input 
+                    type="text" 
+                    value={displayBalance}
+                    onChange={(e) => handleBalanceChange(e, field.onChange)}
+                    placeholder="0"
+                    className="h-12 pl-12 bg-white/5 border-white/10 rounded-xl font-bold text-lg" 
+                  />
                 </div>
               </FormControl>
               <FormMessage />
@@ -140,7 +182,7 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
         />
 
         {watchType === 'merchant' && (
-          <>
+          <div className="space-y-5 p-4 bg-white/5 rounded-2xl border border-white/5">
             <FormField
               control={form.control}
               name="mdrRate"
@@ -148,17 +190,53 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                 <FormItem>
                   <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Biaya MDR (Desimal)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.001" placeholder="0.007 untuk 0.7%" className="h-12 bg-white/5 border-white/10 rounded-xl" {...field} />
+                    <Input 
+                      type="number" 
+                      step="0.0001" 
+                      placeholder="0.007 untuk 0.7%" 
+                      className="h-12 bg-white/5 border-white/10 rounded-xl" 
+                      {...field} 
+                    />
                   </FormControl>
-                  <FormDescription className="text-[10px]">Contoh: 0.007 untuk 0.7% (QRIS Standard)</FormDescription>
+                  <FormDescription className="text-[10px]">
+                    Contoh: 0.15% = 0.0015. Saldo cair = Nilai - (Nilai * MDR)
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          </>
+
+            <FormField
+              control={form.control}
+              name="settlementTargetId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-bold uppercase text-muted-foreground">Akun Tujuan Settlement</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="h-12 bg-white/5 border-white/10 rounded-xl">
+                        <SelectValue placeholder="Pilih akun bank tujuan" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="bg-[#1e1e1e] border-white/10 text-white">
+                      {bankAccounts && bankAccounts.length > 0 ? (
+                        bankAccounts.map(acc => (
+                          <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="none" disabled>Belum ada akun bank tersedia</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription className="text-[10px]">Pilih akun bank untuk menampung dana cair</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         )}
 
-        <Button type="submit" className="w-full h-14 bg-[#00bfa5] hover:bg-[#00bfa5]/90 text-white font-bold rounded-2xl text-lg shadow-lg">
+        <Button type="submit" className="w-full h-14 bg-[#00bfa5] hover:bg-[#00bfa5]/90 text-white font-bold rounded-2xl text-lg shadow-lg mt-4 transition-all active:scale-95">
           {initialData ? "Simpan Perubahan" : "Buat Akun Kas"}
         </Button>
       </form>

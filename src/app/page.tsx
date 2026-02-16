@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from "react"
@@ -7,6 +6,7 @@ import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
 import { InternalTransactionsSheet } from "@/components/dashboard/internal-transactions-sheet"
+import { BankTransferForm } from "@/components/services/bank-transfer-form"
 import { Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
@@ -29,6 +29,8 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
   const [refreshKey, setRefreshKey] = useState(0)
   const [isInternalTxOpen, setIsInternalTxOpen] = useState(false)
+  const [activeService, setActiveService] = useState<string | null>(null)
+  
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const auth = useAuth()
@@ -133,6 +135,17 @@ export default function Home() {
     })
   }
 
+  const handleActionClick = (id: string) => {
+    if (id === 'transfer-bank') {
+      setActiveService('transfer-bank')
+    } else {
+      toast({
+        title: "Segera Hadir",
+        description: `Layanan ${id} sedang dalam pengembangan.`,
+      })
+    }
+  }
+
   const isSystemLoading = isUserLoading || (user && isProfileLoading);
 
   if (isSystemLoading) {
@@ -223,7 +236,7 @@ export default function Home() {
         </section>
         <section className="px-6 space-y-4">
           <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase px-1">Layanan Keagenan</h2>
-          <QuickActions />
+          <QuickActions onActionClick={handleActionClick} />
         </section>
         <section className="px-5">
           <div className="bg-[#1e1e1e] rounded-[2.5rem] p-6 shadow-sm border border-white/5">
@@ -245,6 +258,14 @@ export default function Home() {
         accounts={cashAccounts || []}
         agentAccountId={SHARED_AGENT_ID}
       />
+
+      {activeService === 'transfer-bank' && cashAccounts && (
+        <BankTransferForm 
+          accounts={cashAccounts} 
+          agentAccountId={SHARED_AGENT_ID} 
+          onClose={() => setActiveService(null)} 
+        />
+      )}
     </div>
   )
 }

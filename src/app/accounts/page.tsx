@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -28,7 +27,8 @@ import {
   ArrowDownLeft,
   Search,
   History,
-  X
+  X,
+  Calendar
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccountForm } from "@/components/accounts/account-form"
@@ -118,7 +118,7 @@ export default function CashAccountsPage() {
           >
             <ArrowLeft className="w-6 h-6" />
           </button>
-          <h1 className="text-xl font-bold">Akun Kas</h1>
+          <h1 className="text-xl font-bold text-white/90">Akun Kas</h1>
         </div>
 
         {isAdmin && (
@@ -233,52 +233,45 @@ export default function CashAccountsPage() {
         )}
       </main>
 
-      {/* Mutation History Sheet - Full Screen */}
+      {/* Mutation History Sheet - Full Screen Minimalist */}
       <Sheet open={!!viewingMutationAccount} onOpenChange={(open) => !open && setViewingMutationAccount(null)}>
-        <SheetContent side="bottom" className="h-full w-full bg-[#121212] border-none text-white p-0 overflow-hidden flex flex-col">
-          {/* Accessibility Header (Hidden Visually) */}
+        <SheetContent side="bottom" className="h-full w-full bg-[#0a0a0a] border-none text-white p-0 overflow-hidden flex flex-col">
           <SheetHeader className="sr-only">
             <SheetTitle>Riwayat Mutasi: {viewingMutationAccount?.name}</SheetTitle>
             <SheetDescription>Daftar riwayat transaksi keluar dan masuk pada akun ini.</SheetDescription>
           </SheetHeader>
 
-          {/* Custom Header for Full Screen */}
-          <div className="sticky top-0 z-50 px-6 py-6 flex items-center justify-between bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
-            <div className="flex items-center gap-4">
+          {/* Header Minimalist */}
+          <div className="sticky top-0 z-50 px-6 py-4 flex items-center justify-between bg-[#0a0a0a]/90 backdrop-blur-md border-b border-white/5">
+            <div className="flex items-center gap-3">
               <button 
                 onClick={() => setViewingMutationAccount(null)}
-                className="p-2 hover:bg-white/5 rounded-full transition-colors"
+                className="p-1.5 hover:bg-white/5 rounded-full transition-colors"
               >
-                <ArrowLeft className="w-6 h-6" />
+                <ArrowLeft className="w-5 h-5 text-white/70" />
               </button>
-              <h1 className="text-xl font-bold truncate">Mutasi: {viewingMutationAccount?.name}</h1>
+              <div>
+                <h2 className="text-base font-bold leading-tight truncate max-w-[200px]">{viewingMutationAccount?.name}</h2>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">{viewingMutationAccount?.type}</p>
+              </div>
             </div>
-            <button 
-              onClick={() => setViewingMutationAccount(null)}
-              className="p-2 hover:bg-white/5 rounded-full text-muted-foreground transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
+            <div className="text-right">
+              <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Saldo Saat Ini</p>
+              <p className="text-lg font-bold text-[#00bfa5]">
+                {viewingMutationAccount ? formatCurrency(viewingMutationAccount.balance) : '-'}
+              </p>
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {/* Account Info Summary */}
-            <div className="flex justify-between items-center p-5 bg-white/5 rounded-3xl border border-white/5 shadow-sm">
-              <div>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Saldo Terkini</p>
-                <p className="text-2xl font-bold text-[#00bfa5]">{viewingMutationAccount ? formatCurrency(viewingMutationAccount.balance) : '-'}</p>
+          <div className="flex-1 overflow-y-auto px-4 py-4">
+            <div className="max-w-2xl mx-auto space-y-4">
+              <div className="flex items-center justify-between px-2">
+                <h3 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase">Riwayat Transaksi</h3>
+                <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold bg-white/5 px-2 py-1 rounded-md">
+                  <Calendar className="w-3 h-3" />
+                  Semua Waktu
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Tipe Akun</p>
-                <span className="text-xs font-bold uppercase bg-white/10 px-3 py-1 rounded-full">
-                  {viewingMutationAccount?.type}
-                </span>
-              </div>
-            </div>
-
-            {/* List of Mutations */}
-            <div className="space-y-4">
-              <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase px-1">Daftar Transaksi</h2>
               <MutationList accountId={viewingMutationAccount?.id || ""} />
             </div>
           </div>
@@ -325,8 +318,8 @@ function MutationList({ accountId }: { accountId: string }) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 opacity-50">
-        <Loader2 className="w-8 h-8 animate-spin text-[#00bfa5]" />
-        <p className="mt-4 text-sm">Memuat mutasi...</p>
+        <Loader2 className="w-6 h-6 animate-spin text-[#00bfa5]" />
+        <p className="mt-3 text-xs text-muted-foreground">Menarik data transaksi...</p>
       </div>
     )
   }
@@ -334,45 +327,59 @@ function MutationList({ accountId }: { accountId: string }) {
   if (accountTransactions.length === 0) {
     return (
       <div className="py-20 text-center space-y-4 opacity-50">
-        <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto">
-          <Search className="w-8 h-8" />
+        <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mx-auto">
+          <Search className="w-6 h-6 text-muted-foreground" />
         </div>
-        <p className="text-sm font-medium">Belum ada riwayat mutasi.</p>
+        <p className="text-xs font-medium text-muted-foreground">Belum ada aktivitas mutasi.</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1">
       {accountTransactions.map((tx) => {
         const isOutflow = tx.fromAccountId === accountId
         
         return (
-          <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 active:bg-white/10 transition-colors">
-            <div className="flex items-center gap-4">
+          <div key={tx.id} className="group flex items-center justify-between p-3 bg-white/[0.02] hover:bg-white/[0.05] border-b border-white/5 transition-colors cursor-default">
+            <div className="flex items-center gap-3">
               <div className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center",
+                "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
                 isOutflow ? "bg-red-500/10 text-red-400" : "bg-green-500/10 text-green-400"
               )}>
-                {isOutflow ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />}
+                {isOutflow ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
               </div>
-              <div>
-                <p className="text-sm font-bold">{tx.serviceType}</p>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold">
-                  {format(new Date(tx.date), "dd MMM, HH:mm")} • {tx.recordedBy}
-                </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold truncate">{tx.serviceType}</p>
+                  <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white/50 font-bold uppercase shrink-0">
+                    {tx.recordedBy.split(' ')[0]}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase">
+                    {format(new Date(tx.date), "dd/MM HH:mm")}
+                  </p>
+                  {tx.description && (
+                    <p className="text-[10px] text-muted-foreground italic truncate max-w-[150px]">
+                      • {tx.description}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <p className={cn(
-                "text-sm font-bold",
-                isOutflow ? "text-white" : "text-green-400"
+                "text-sm font-bold tabular-nums",
+                isOutflow ? "text-white" : "text-[#00bfa5]"
               )}>
                 {isOutflow ? "-" : "+"} {new Intl.NumberFormat('id-ID').format(isOutflow ? tx.amount : tx.netAmount)}
               </p>
-              <p className="text-[10px] text-muted-foreground italic truncate max-w-[120px]">
-                {tx.description}
-              </p>
+              {tx.fee > 0 && (
+                <p className="text-[9px] text-red-400/70 font-bold">
+                  Biaya: -{new Intl.NumberFormat('id-ID').format(tx.fee)}
+                </p>
+              )}
             </div>
           </div>
         )

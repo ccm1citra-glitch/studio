@@ -15,12 +15,12 @@ import {
   ArrowDownLeft, 
   RefreshCw, 
   ArrowLeftRight,
-  Info,
+  ArrowLeft,
   ChevronRight,
   Loader2,
   Search,
   Check,
-  ChevronsUpDown
+  X
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useForm } from "react-hook-form"
@@ -44,11 +44,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 import { useFirestore, useUser, updateDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
@@ -78,35 +73,37 @@ export function InternalTransactionsSheet({ open, onOpenChange, accounts, agentA
       case 'adjustment': return <AdjustmentForm accounts={accounts} onBack={() => setSelectedType(null)} onSuccess={handleClose} agentAccountId={agentAccountId} />
       case 'transfer': return <TransferForm accounts={accounts} onBack={() => setSelectedType(null)} onSuccess={handleClose} agentAccountId={agentAccountId} />
       default: return (
-        <div className="grid grid-cols-2 gap-4 py-6">
-          <MenuButton 
-            icon={Zap} 
-            label="Suntik Saldo" 
-            description="Tambah saldo teknis"
-            color="bg-yellow-500/10 text-yellow-500"
-            onClick={() => setSelectedType('inject')}
-          />
-          <MenuButton 
-            icon={ArrowUpRight} 
-            label="Setor Kas" 
-            description="Setor saldo keluar"
-            color="bg-red-500/10 text-red-500"
-            onClick={() => setSelectedType('deposit')}
-          />
-          <MenuButton 
-            icon={RefreshCw} 
-            label="Penyesuaian" 
-            description="Sinkronkan selisih"
-            color="bg-blue-500/10 text-blue-500"
-            onClick={() => setSelectedType('adjustment')}
-          />
-          <MenuButton 
-            icon={ArrowLeftRight} 
-            label="Pindah Saldo" 
-            description="Antar akun kas"
-            color="bg-[#00bfa5]/10 text-[#00bfa5]"
-            onClick={() => setSelectedType('transfer')}
-          />
+        <div className="flex-1 px-6 py-6 overflow-y-auto">
+          <div className="grid grid-cols-2 gap-4 max-w-2xl mx-auto">
+            <MenuButton 
+              icon={Zap} 
+              label="Suntik Saldo" 
+              description="Tambah saldo teknis"
+              color="bg-yellow-500/10 text-yellow-500"
+              onClick={() => setSelectedType('inject')}
+            />
+            <MenuButton 
+              icon={ArrowUpRight} 
+              label="Setor Kas" 
+              description="Setor saldo keluar"
+              color="bg-red-500/10 text-red-500"
+              onClick={() => setSelectedType('deposit')}
+            />
+            <MenuButton 
+              icon={RefreshCw} 
+              label="Penyesuaian" 
+              description="Sinkronkan selisih"
+              color="bg-blue-500/10 text-blue-500"
+              onClick={() => setSelectedType('adjustment')}
+            />
+            <MenuButton 
+              icon={ArrowLeftRight} 
+              label="Pindah Saldo" 
+              description="Antar akun kas"
+              color="bg-[#00bfa5]/10 text-[#00bfa5]"
+              onClick={() => setSelectedType('transfer')}
+            />
+          </div>
         </div>
       )
     }
@@ -114,21 +111,35 @@ export function InternalTransactionsSheet({ open, onOpenChange, accounts, agentA
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-[#1e1e1e] border-white/5 text-white rounded-t-[2.5rem] p-0 overflow-hidden">
-        <SheetHeader className="p-6 pb-2">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-[#00bfa5]/10 rounded-xl">
-              <Zap className="w-5 h-5 text-[#00bfa5]" />
-            </div>
+      <SheetContent side="bottom" className="h-full w-full bg-[#0a0a0a] border-none text-white p-0 overflow-hidden flex flex-col">
+        <SheetHeader className="sr-only">
+          <SheetTitle>Transaksi Internal</SheetTitle>
+          <SheetDescription>Kelola arus dana teknis dan operasional agen.</SheetDescription>
+        </SheetHeader>
+
+        {/* Custom Full Screen Header */}
+        <div className="px-6 py-4 flex items-center justify-between bg-[#0a0a0a]/90 backdrop-blur-md border-b border-white/5 shrink-0">
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => selectedType ? setSelectedType(null) : handleClose()}
+              className="p-1.5 hover:bg-white/5 rounded-full transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-white/70" />
+            </button>
             <div>
-              <SheetTitle className="text-xl font-bold text-white">Transaksi Internal</SheetTitle>
-              <SheetDescription className="text-xs text-muted-foreground">Kelola arus dana teknis dan operasional agen.</SheetDescription>
+              <h2 className="text-lg font-bold leading-tight">Transaksi Internal</h2>
+              <p className="text-[10px] text-[#00bfa5] uppercase tracking-widest font-bold">Operasional Agen</p>
             </div>
           </div>
-        </SheetHeader>
-        <div className="px-6 pb-10">
-          {renderContent()}
+          <button 
+            onClick={handleClose}
+            className="p-2 hover:bg-white/5 rounded-full text-white/50"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
+
+        {renderContent()}
       </SheetContent>
     </Sheet>
   )
@@ -138,13 +149,13 @@ function MenuButton({ icon: Icon, label, description, color, onClick }: any) {
   return (
     <button 
       onClick={onClick}
-      className="flex flex-col items-center p-5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-3xl transition-all active:scale-95 text-center group"
+      className="flex flex-col items-center p-6 bg-[#1e1e1e] hover:bg-white/5 border border-white/5 rounded-[2rem] transition-all active:scale-95 text-center group"
     >
-      <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", color)}>
-        <Icon className="w-6 h-6" />
+      <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform", color)}>
+        <Icon className="w-7 h-7" />
       </div>
-      <span className="text-sm font-bold block">{label}</span>
-      <span className="text-[10px] text-muted-foreground leading-tight mt-1">{description}</span>
+      <span className="text-base font-bold block">{label}</span>
+      <span className="text-xs text-muted-foreground leading-tight mt-1">{description}</span>
     </button>
   )
 }
@@ -185,14 +196,16 @@ function InjectForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
-        <FormHeader title="Suntik Saldo" onBack={onBack} />
-        <AccountSelect control={form.control} name="accountId" accounts={accounts} />
-        <CurrencyInput control={form.control} name="amount" label="Jumlah Suntik" />
-        <Button type="submit" className="w-full h-14 bg-yellow-500 hover:bg-yellow-600 text-black font-bold rounded-2xl">Proses Suntik</Button>
-      </form>
-    </Form>
+    <div className="flex-1 overflow-y-auto px-6 py-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-md mx-auto">
+          <FormHeader title="Suntik Saldo" />
+          <AccountSelect control={form.control} name="accountId" accounts={accounts} />
+          <CurrencyInput control={form.control} name="amount" label="Jumlah Suntik" />
+          <Button type="submit" className="w-full h-14 bg-yellow-500 hover:bg-yellow-600 text-black font-bold rounded-2xl text-lg shadow-lg">Proses Suntik</Button>
+        </form>
+      </Form>
+    </div>
   )
 }
 
@@ -233,14 +246,16 @@ function DepositForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
-        <FormHeader title="Setor Kas" onBack={onBack} />
-        <AccountSelect control={form.control} name="accountId" accounts={accounts} />
-        <CurrencyInput control={form.control} name="amount" label="Jumlah Setoran" />
-        <Button type="submit" className="w-full h-14 bg-red-500 hover:bg-red-600 text-white font-bold rounded-2xl">Proses Setor</Button>
-      </form>
-    </Form>
+    <div className="flex-1 overflow-y-auto px-6 py-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-md mx-auto">
+          <FormHeader title="Setor Kas" />
+          <AccountSelect control={form.control} name="accountId" accounts={accounts} />
+          <CurrencyInput control={form.control} name="amount" label="Jumlah Setoran" />
+          <Button type="submit" className="w-full h-14 bg-red-500 hover:bg-red-600 text-white font-bold rounded-2xl text-lg shadow-lg">Proses Setor</Button>
+        </form>
+      </Form>
+    </div>
   )
 }
 
@@ -279,27 +294,29 @@ function AdjustmentForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
-        <FormHeader title="Penyesuaian Saldo" onBack={onBack} />
-        <AccountSelect control={form.control} name="accountId" accounts={accounts} />
-        <CurrencyInput control={form.control} name="amount" label="Saldo Riil (Tujuan)" />
-        <FormField
-          control={form.control}
-          name="reason"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Alasan Penyesuaian</FormLabel>
-              <FormControl>
-                <Input placeholder="Contoh: Biaya Admin Bank / Bunga" className="h-12 bg-white/5 border-white/10 rounded-xl" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button type="submit" className="w-full h-14 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl">Simpan Penyesuaian</Button>
-      </form>
-    </Form>
+    <div className="flex-1 overflow-y-auto px-6 py-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-md mx-auto">
+          <FormHeader title="Penyesuaian Saldo" />
+          <AccountSelect control={form.control} name="accountId" accounts={accounts} />
+          <CurrencyInput control={form.control} name="amount" label="Saldo Riil (Tujuan)" />
+          <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-xs uppercase font-bold text-muted-foreground tracking-widest">Alasan Penyesuaian</FormLabel>
+                <FormControl>
+                  <Input placeholder="Contoh: Biaya Admin Bank / Bunga" className="h-14 bg-white/5 border-white/10 rounded-2xl" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" className="w-full h-14 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl text-lg shadow-lg">Simpan Penyesuaian</Button>
+        </form>
+      </Form>
+    </div>
   )
 }
 
@@ -311,9 +328,6 @@ function TransferForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
     resolver: zodResolver(transferSchema),
     defaultValues: { fromAccountId: "", toAccountId: "", amount: 0, fee: 0, feeSource: "sender" }
   })
-
-  const watchFromId = form.watch("fromAccountId")
-  const watchToId = form.watch("toAccountId")
 
   const onSubmit = (values: z.infer<typeof transferSchema>) => {
     if (!db || !user) return
@@ -333,12 +347,10 @@ function TransferForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
       return
     }
 
-    // Update From
     updateDocumentNonBlocking(doc(db, "agent_accounts", agentAccountId, "cash_accounts", fromAcc.id), {
       balance: fromAcc.balance - totalFromDeduction
     })
 
-    // Update To
     updateDocumentNonBlocking(doc(db, "agent_accounts", agentAccountId, "cash_accounts", toAcc.id), {
       balance: toAcc.balance + totalToAddition
     })
@@ -360,46 +372,48 @@ function TransferForm({ accounts, onBack, onSuccess, agentAccountId }: any) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
-        <FormHeader title="Pindah Saldo" onBack={onBack} />
-        
-        <div className="grid grid-cols-2 gap-4">
-          <AccountSelect control={form.control} name="fromAccountId" accounts={accounts} label="Dari Akun" />
-          <AccountSelect control={form.control} name="toAccountId" accounts={accounts} label="Ke Akun" />
-        </div>
-
-        <CurrencyInput control={form.control} name="amount" label="Jumlah Transfer" />
-        
-        <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-4">
-          <CurrencyInput control={form.control} name="fee" label="Biaya Transfer (Admin)" />
+    <div className="flex-1 overflow-y-auto px-6 py-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-md mx-auto">
+          <FormHeader title="Pindah Saldo" />
           
-          <FormField
-            control={form.control}
-            name="feeSource"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Potong Biaya Dari</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="h-12 bg-white/5 border-white/10 rounded-xl">
-                      <SelectValue placeholder="Pilih sumber biaya" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent className="bg-[#1e1e1e] border-white/10 text-white">
-                    <SelectItem value="sender">Pengirim (Saldo + Biaya)</SelectItem>
-                    <SelectItem value="receiver">Penerima (Saldo - Biaya)</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+          <div className="grid gap-6">
+            <AccountSelect control={form.control} name="fromAccountId" accounts={accounts} label="Dari Akun" />
+            <AccountSelect control={form.control} name="toAccountId" accounts={accounts} label="Ke Akun" />
+          </div>
 
-        <Button type="submit" className="w-full h-14 bg-[#00bfa5] hover:bg-[#00bfa5]/90 text-white font-bold rounded-2xl">Proses Pindah Saldo</Button>
-      </form>
-    </Form>
+          <CurrencyInput control={form.control} name="amount" label="Jumlah Transfer" />
+          
+          <div className="bg-[#1e1e1e] p-5 rounded-[2rem] border border-white/5 space-y-5">
+            <CurrencyInput control={form.control} name="fee" label="Biaya Transfer (Admin)" />
+            
+            <FormField
+              control={form.control}
+              name="feeSource"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs uppercase font-bold text-muted-foreground tracking-widest">Potong Biaya Dari</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-2xl">
+                        <SelectValue placeholder="Pilih sumber biaya" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="bg-[#1e1e1e] border-white/10 text-white">
+                      <SelectItem value="sender">Pengirim (Saldo + Biaya)</SelectItem>
+                      <SelectItem value="receiver">Penerima (Saldo - Biaya)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <Button type="submit" className="w-full h-14 bg-[#00bfa5] hover:bg-[#00bfa5]/90 text-white font-bold rounded-2xl text-lg shadow-lg">Proses Pindah Saldo</Button>
+        </form>
+      </Form>
+    </div>
   )
 }
 
@@ -422,33 +436,19 @@ const transferSchema = z.object({
   feeSource: z.enum(["sender", "receiver"])
 })
 
-function FormHeader({ title, onBack }: { title: string, onBack: () => void }) {
+function FormHeader({ title }: { title: string }) {
   return (
-    <div className="flex items-center justify-between mb-4">
-      <h3 className="text-sm font-bold text-[#00bfa5] uppercase tracking-wider">{title}</h3>
-      <button onClick={onBack} className="text-xs text-muted-foreground hover:text-white transition-colors">Kembali</button>
+    <div className="mb-2">
+      <h3 className="text-sm font-bold text-[#00bfa5] uppercase tracking-widest">{title}</h3>
+      <p className="text-[10px] text-muted-foreground">Silakan lengkapi detail transaksi di bawah ini.</p>
     </div>
   )
 }
 
 function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: any) {
+  const [isSearching, setIsSearching] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
-  const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  // Force focus when open to trigger virtual keyboard
-  useEffect(() => {
-    if (open) {
-      const timer = setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.focus();
-          // Trick to ensure keyboard pops up on mobile
-          inputRef.current.click();
-        }
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-  }, [open])
 
   const filteredAccounts = accounts.filter((acc: any) => 
     acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -460,56 +460,50 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex flex-col">
-          <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">{label}</FormLabel>
-          <Popover open={open} onOpenChange={setOpen} modal={false}>
-            <PopoverTrigger asChild>
-              <FormControl>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className={cn(
-                    "w-full h-12 justify-between bg-white/5 border-white/10 rounded-xl text-left font-normal",
-                    !field.value && "text-muted-foreground"
-                  )}
-                >
-                  <span className="truncate">
-                    {field.value
-                      ? accounts.find((acc: any) => acc.id === field.value)?.name
-                      : "Cari & Pilih Akun..."}
-                  </span>
-                  <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </FormControl>
-            </PopoverTrigger>
-            <PopoverContent 
-              className="w-[300px] p-0 bg-[#1e1e1e] border-white/10 text-white z-[70] shadow-2xl pointer-events-auto" 
-              align="start"
-              side="bottom"
-              sideOffset={4}
-              onOpenAutoFocus={(e) => {
-                // Bypass Radix focus trap to allow manual focus trigger and keyboard display
-                e.preventDefault();
+        <FormItem className="relative">
+          <FormLabel className="text-xs uppercase font-bold text-muted-foreground tracking-widest">{label}</FormLabel>
+          
+          {!isSearching ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearching(true)
+                // Small timeout to ensure input is rendered before focusing
+                setTimeout(() => inputRef.current?.focus(), 50)
               }}
+              className="flex items-center justify-between w-full h-14 px-4 bg-white/5 border border-white/10 rounded-2xl text-left"
             >
-              <div className="p-3 border-b border-white/5 pointer-events-auto">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <span className={cn("truncate font-bold", !field.value && "text-muted-foreground font-normal")}>
+                {field.value
+                  ? accounts.find((acc: any) => acc.id === field.value)?.name
+                  : "Cari & Pilih Akun..."}
+              </span>
+              <Search className="w-5 h-5 text-muted-foreground" />
+            </button>
+          ) : (
+            <div className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col">
+              <div className="px-6 py-4 flex items-center gap-4 bg-[#0a0a0a] border-b border-white/5">
+                <button 
+                  onClick={() => setIsSearching(false)}
+                  className="p-1.5 hover:bg-white/5 rounded-full"
+                >
+                  <ArrowLeft className="w-6 h-6" />
+                </button>
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     ref={inputRef}
                     type="text"
-                    inputMode="text"
                     placeholder="Ketik nama akun..."
-                    className="flex h-10 w-full rounded-lg bg-white/10 border border-white/10 pl-10 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00bfa5]/30 disabled:cursor-not-allowed disabled:opacity-50 pointer-events-auto"
+                    className="w-full h-12 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 text-white focus:outline-none focus:border-[#00bfa5]/50"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    autoComplete="off"
                   />
                 </div>
               </div>
-              <ScrollArea className="h-64 pointer-events-auto">
-                <div className="p-1">
+              
+              <ScrollArea className="flex-1 px-4 py-4">
+                <div className="grid gap-2">
                   {filteredAccounts.length > 0 ? (
                     filteredAccounts.map((acc: any) => (
                       <button
@@ -517,32 +511,33 @@ function AccountSelect({ control, name, accounts, label = "Cari Nama Akun" }: an
                         type="button"
                         onClick={() => {
                           field.onChange(acc.id)
-                          setOpen(false)
+                          setIsSearching(false)
                           setSearchTerm("")
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between p-3 rounded-lg text-left transition-colors hover:bg-white/5 group",
-                          field.value === acc.id ? "bg-white/10" : "transparent"
+                          "w-full flex items-center justify-between p-4 rounded-[1.5rem] text-left transition-all",
+                          field.value === acc.id ? "bg-[#00bfa5]/10 border-[#00bfa5]/20 border" : "bg-white/[0.02] border border-white/5"
                         )}
                       >
-                        <div className="flex flex-col">
-                          <span className="font-bold text-sm group-hover:text-[#00bfa5] transition-colors">{acc.name}</span>
-                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
+                        <div>
+                          <p className="font-bold text-sm">{acc.name}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
                             {acc.type} • Rp {new Intl.NumberFormat('id-ID').format(acc.balance)}
-                          </span>
+                          </p>
                         </div>
-                        {field.value === acc.id && <Check className="h-4 w-4 text-[#00bfa5]" />}
+                        {field.value === acc.id && <Check className="w-5 h-5 text-[#00bfa5]" />}
                       </button>
                     ))
                   ) : (
-                    <div className="p-8 text-center text-sm text-muted-foreground">
-                      Akun tidak ditemukan
+                    <div className="py-20 text-center text-muted-foreground">
+                      <Search className="w-10 h-10 mx-auto opacity-20 mb-3" />
+                      <p className="text-sm">Akun tidak ditemukan</p>
                     </div>
                   )}
                 </div>
               </ScrollArea>
-            </PopoverContent>
-          </Popover>
+            </div>
+          )}
           <FormMessage />
         </FormItem>
       )}
@@ -559,10 +554,10 @@ function CurrencyInput({ control, name, label }: any) {
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">{label}</FormLabel>
+          <FormLabel className="text-xs uppercase font-bold text-muted-foreground tracking-widest">{label}</FormLabel>
           <FormControl>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-[#00bfa5]">Rp</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-[#00bfa5] text-lg">Rp</span>
               <Input 
                 type="text" 
                 inputMode="numeric"
@@ -574,7 +569,7 @@ function CurrencyInput({ control, name, label }: any) {
                   setDisplay(new Intl.NumberFormat('id-ID').format(num))
                 }}
                 placeholder="0"
-                className="h-12 pl-12 bg-white/5 border-white/10 rounded-xl font-bold" 
+                className="h-14 pl-12 bg-white/5 border-white/10 rounded-2xl font-bold text-lg" 
               />
             </div>
           </FormControl>

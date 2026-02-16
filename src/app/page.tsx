@@ -5,6 +5,7 @@ import { BalanceCard } from "@/components/dashboard/balance-card"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { PPOBGrid } from "@/components/dashboard/ppob-grid"
 import { BottomNav } from "@/components/dashboard/bottom-nav"
+import { InternalTransactionsSheet } from "@/components/dashboard/internal-transactions-sheet"
 import { Loader2, LogIn, ShieldCheck, User as UserIcon, AlertCircle, Users, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
@@ -26,6 +27,7 @@ const SHARED_AGENT_ID = "shared-agent-001"
 export default function Home() {
   const [activeTab, setActiveTab] = useState('home')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [isInternalTxOpen, setIsInternalTxOpen] = useState(false)
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const auth = useAuth()
@@ -67,14 +69,14 @@ export default function Home() {
   const adminCount = existingAdmins?.length || 0
   const isAdminQuotaFull = adminCount >= 2
 
-  // Fetch ALL Cash Accounts for the agent to calculate totals
+  // Fetch ALL Cash Accounts
   const cashAccountsQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "agent_accounts", SHARED_AGENT_ID, "cash_accounts"))
   }, [db, refreshKey])
   const { data: cashAccounts, isLoading: isCashAccountsLoading } = useCollection<CashAccount>(cashAccountsQuery)
 
-  // Calculate dynamic balances from all accounts
+  // Calculate dynamic balances
   const balances = useMemo(() => {
     if (!cashAccounts) return { total: 0, cash: 0, digital: 0 }
     
@@ -126,11 +128,10 @@ export default function Home() {
     setRefreshKey(prev => prev + 1)
     toast({
       title: "Sinkronisasi",
-      description: "Menyegarkan data saldo dari semua akun kas...",
+      description: "Menyegarkan data dari server...",
     })
   }
 
-  // Unified Loading State
   const isSystemLoading = isUserLoading || (user && isProfileLoading);
 
   if (isSystemLoading) {
@@ -141,7 +142,6 @@ export default function Home() {
     )
   }
 
-  // 1. Login Screen
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white text-center">
@@ -161,22 +161,11 @@ export default function Home() {
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-6 h-6" alt="Google" />
             Login dengan Google
           </Button>
-
-          <div className="p-4 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
-            <div className="flex items-center gap-2 text-yellow-500 mb-1">
-              <AlertCircle className="w-4 h-4" />
-              <span className="text-[10px] font-bold uppercase tracking-wider">Info</span>
-            </div>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Pastikan Google Sign-In sudah aktif di Firebase Console agar tombol di atas berfungsi.
-            </p>
-          </div>
         </div>
       </div>
     )
   }
 
-  // 2. Role Selection Screen
   if (!userProfile) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#121212] px-6 text-white">
@@ -184,59 +173,25 @@ export default function Home() {
           <div className="text-center space-y-2">
             <Users className="w-12 h-12 text-[#00bfa5] mx-auto mb-4" />
             <h2 className="text-2xl font-bold">Pilih Peran Anda</h2>
-            <p className="text-sm text-muted-foreground">
-              Halo {user.displayName}, tentukan peran Anda di akun <span className="text-white font-medium">Agen Emerald</span>.
-            </p>
           </div>
-
           <div className="grid gap-4">
-            <button
-              disabled={isAdminQuotaFull}
-              onClick={() => handleRegister('admin')}
-              className={cn(
-                "relative flex items-center gap-4 p-5 rounded-2xl border-2 transition-all text-left",
-                isAdminQuotaFull 
-                  ? "bg-white/5 border-white/5 opacity-50 cursor-not-allowed" 
-                  : "bg-[#1e1e1e] border-white/5 hover:border-[#00bfa5]/50 active:scale-[0.98]"
-              )}
-            >
-              <div className="w-12 h-12 rounded-xl bg-[#00695c]/20 flex items-center justify-center text-[#00bfa5]">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
+            <button disabled={isAdminQuotaFull} onClick={() => handleRegister('admin')} className={cn("relative flex items-center gap-4 p-5 rounded-2xl border-2 transition-all text-left", isAdminQuotaFull ? "bg-white/5 border-white/5 opacity-50" : "bg-[#1e1e1e] border-white/5 hover:border-[#00bfa5]/50")}>
+              <div className="w-12 h-12 rounded-xl bg-[#00695c]/20 flex items-center justify-center text-[#00bfa5]"><ShieldCheck className="w-6 h-6" /></div>
               <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold">Administrator</h3>
-                  {isAdminQuotaFull && <span className="text-[10px] bg-red-500/20 text-red-500 px-2 py-0.5 rounded-full font-bold uppercase">Penuh</span>}
-                </div>
+                <div className="flex items-center justify-between"><h3 className="font-bold">Administrator</h3></div>
                 <p className="text-xs text-muted-foreground">Akses penuh, kelola saldo & anggota.</p>
               </div>
             </button>
-
-            <button
-              onClick={() => handleRegister('kasir')}
-              className="relative flex items-center gap-4 p-5 rounded-2xl border-2 bg-[#1e1e1e] border-white/5 hover:border-[#00bfa5]/50 active:scale-[0.98] transition-all text-left"
-            >
-              <div className="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
-                <UserIcon className="w-6 h-6" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-bold">Kasir</h3>
-                <p className="text-xs text-muted-foreground">Catat transaksi harian & mutasi kas.</p>
-              </div>
+            <button onClick={() => handleRegister('kasir')} className="relative flex items-center gap-4 p-5 rounded-2xl border-2 bg-[#1e1e1e] border-white/5 hover:border-[#00bfa5]/50 transition-all text-left">
+              <div className="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400"><UserIcon className="w-6 h-6" /></div>
+              <div className="flex-1"><h3 className="font-bold">Kasir</h3><p className="text-xs text-muted-foreground">Catat transaksi harian & mutasi kas.</p></div>
             </button>
-          </div>
-
-          <div className="pt-4 text-center">
-            <p className="text-[11px] text-muted-foreground">
-              Admin terdaftar: <span className="text-white font-bold">{isAdminsLoading ? '...' : adminCount}/2</span>
-            </p>
           </div>
         </div>
       </div>
     )
   }
 
-  // 3. Main Dashboard
   return (
     <div className="flex flex-col min-h-screen bg-[#121212] text-white pb-24">
       <header className="sticky top-0 z-50 px-6 py-4 flex justify-between items-center bg-[#121212]/95 backdrop-blur-md border-b border-white/5">
@@ -245,35 +200,15 @@ export default function Home() {
             {userProfile?.role === 'admin' ? <ShieldCheck className="w-5 h-5" /> : <UserIcon className="w-5 h-5" />}
           </div>
           <div>
-            <div className="flex items-center gap-1.5">
-              <span className={cn(
-                "text-[10px] font-bold tracking-widest uppercase",
-                userProfile?.role === 'admin' ? "text-[#00bfa5]" : "text-blue-400"
-              )}>
-                {userProfile?.role === 'admin' ? 'Administrator' : 'Kasir'}
-              </span>
-            </div>
-            <h1 className="text-sm font-bold truncate max-w-[150px]">
-              {user.displayName}
-            </h1>
+            <span className={cn("text-[10px] font-bold tracking-widest uppercase", userProfile?.role === 'admin' ? "text-[#00bfa5]" : "text-blue-400")}>
+              {userProfile?.role === 'admin' ? 'Administrator' : 'Kasir'}
+            </span>
+            <h1 className="text-sm font-bold truncate max-w-[150px]">{user.displayName}</h1>
           </div>
         </div>
-        
         <div className="flex items-center gap-2">
-          <button 
-            onClick={handleRefresh}
-            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-white border border-white/5 active:scale-95 transition-all"
-            title="Refresh Data"
-          >
-            <RefreshCw className="w-5 h-5" />
-          </button>
-          <button 
-            onClick={() => signOut(auth)}
-            className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-red-400 border border-white/5 active:scale-95 transition-all"
-            title="Log Out"
-          >
-            <LogIn className="w-5 h-5 rotate-180" />
-          </button>
+          <button onClick={handleRefresh} className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-white border border-white/5 active:scale-95 transition-all"><RefreshCw className="w-5 h-5" /></button>
+          <button onClick={() => signOut(auth)} className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-red-400 border border-white/5 active:scale-95 transition-all"><LogIn className="w-5 h-5 rotate-180" /></button>
         </div>
       </header>
 
@@ -282,21 +217,13 @@ export default function Home() {
           {isCashAccountsLoading ? (
             <div className="h-40 w-full bg-[#1e1e1e] animate-pulse rounded-[2rem] border border-white/5" />
           ) : (
-            <BalanceCard 
-              total={balances.total}
-              cashBalance={balances.cash} 
-              digitalBalance={balances.digital}
-              accounts={cashAccounts || []}
-              isAdmin={userProfile?.role === 'admin'}
-            />
+            <BalanceCard total={balances.total} cashBalance={balances.cash} digitalBalance={balances.digital} accounts={cashAccounts || []} isAdmin={userProfile?.role === 'admin'} />
           )}
         </section>
-
         <section className="px-6 space-y-4">
           <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase px-1">Layanan Keagenan</h2>
           <QuickActions />
         </section>
-
         <section className="px-5">
           <div className="bg-[#1e1e1e] rounded-[2.5rem] p-6 shadow-sm border border-white/5">
             <h2 className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase mb-6">PPOB & Billers</h2>
@@ -305,7 +232,18 @@ export default function Home() {
         </section>
       </main>
 
-      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <BottomNav 
+        activeTab={activeTab} 
+        setActiveTab={setActiveTab} 
+        onInternalTransactionClick={() => setIsInternalTxOpen(true)}
+      />
+
+      <InternalTransactionsSheet 
+        open={isInternalTxOpen} 
+        onOpenChange={setIsInternalTxOpen}
+        accounts={cashAccounts || []}
+        agentAccountId={SHARED_AGENT_ID}
+      />
     </div>
   )
 }

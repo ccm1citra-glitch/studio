@@ -1,14 +1,15 @@
 "use client"
 
-import { Home, ArrowLeftRight, QrCode, Clock, User } from "lucide-react"
+import { Home, ArrowLeftRight, Zap, Clock, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface BottomNavProps {
   activeTab: string
   setActiveTab: (tab: string) => void
+  onInternalTransactionClick: () => void
 }
 
-export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
+export function BottomNav({ activeTab, setActiveTab, onInternalTransactionClick }: BottomNavProps) {
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#121212]/95 backdrop-blur-xl border-t border-white/5 h-20 px-4 flex items-center justify-between pb-safe">
       <NavItem 
@@ -26,10 +27,14 @@ export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
         onClick={() => setActiveTab('layanan')} 
       />
       
-      {/* Central QR Button */}
+      {/* Central Transaction Button */}
       <div className="relative -top-5">
-        <button className="w-16 h-16 bg-[#00bfa5] rounded-full flex items-center justify-center shadow-[0_8px_20px_rgba(0,191,165,0.4)] border-4 border-[#121212] active:scale-90 transition-transform">
-          <QrCode className="w-8 h-8 text-white" />
+        <button 
+          onClick={onInternalTransactionClick}
+          className="w-16 h-16 bg-[#00bfa5] rounded-full flex items-center justify-center shadow-[0_8px_20px_rgba(0,191,165,0.4)] border-4 border-[#121212] active:scale-90 transition-transform group"
+          title="Transaksi Internal"
+        >
+          <Zap className="w-8 h-8 text-white group-hover:scale-110 transition-transform" />
         </button>
       </div>
 

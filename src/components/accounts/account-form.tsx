@@ -251,8 +251,9 @@ export function AccountForm({ onSuccess, agentAccountId, initialData }: AccountF
                       align="start"
                       side="bottom"
                       sideOffset={4}
+                      onOpenAutoFocus={(e) => e.preventDefault()}
                     >
-                      <div className="p-3 border-b border-white/5">
+                      <div className="p-3 border-b border-white/5 pointer-events-auto">
                         <div className="relative">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input

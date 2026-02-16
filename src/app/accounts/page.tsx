@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -10,7 +11,7 @@ import {
   useMemoFirebase,
   deleteDocumentNonBlocking
 } from "@/firebase"
-import { collection, doc, query } from "firebase/firestore"
+import { collection, doc, query, where, orderBy } from "firebase/firestore"
 import { 
   ArrowLeft, 
   Plus, 
@@ -22,7 +23,11 @@ import {
   MoreVertical,
   Trash2,
   Pencil,
-  Loader2
+  Loader2,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Search,
+  History
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccountForm } from "@/components/accounts/account-form"
@@ -39,8 +44,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { CashAccount } from "@/lib/types"
+import { CashAccount, Transaction } from "@/lib/types"
+import { format } from "date-fns"
 
 const SHARED_AGENT_ID = "shared-agent-001"
 
@@ -50,6 +62,7 @@ export default function CashAccountsPage() {
   const db = useFirestore()
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [editingAccount, setEditingAccount] = useState<CashAccount | null>(null)
+  const [viewingMutationAccount, setViewingMutationAccount] = useState<CashAccount | null>(null)
 
   // Fetch User Profile for Role check
   const userRef = useMemoFirebase(() => {
@@ -128,6 +141,8 @@ export default function CashAccountsPage() {
       </header>
 
       <main className="flex-1 p-6 space-y-6">
+        <p className="text-xs text-muted-foreground px-2">Klik akun untuk melihat riwayat mutasi</p>
+        
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 opacity-50">
             <Loader2 className="w-8 h-8 animate-spin text-[#00bfa5]" />
@@ -140,7 +155,8 @@ export default function CashAccountsPage() {
               return (
                 <div 
                   key={account.id}
-                  className="bg-[#1e1e1e] border border-white/5 p-5 rounded-3xl flex items-center justify-between group transition-all hover:border-[#00bfa5]/30"
+                  onClick={() => setViewingMutationAccount(account)}
+                  className="bg-[#1e1e1e] border border-white/5 p-5 rounded-3xl flex items-center justify-between group transition-all hover:border-[#00bfa5]/30 cursor-pointer active:scale-[0.98]"
                 >
                   <div className="flex items-center gap-4">
                     <div className={cn(
@@ -160,31 +176,40 @@ export default function CashAccountsPage() {
                     </div>
                   </div>
 
-                  {isAdmin && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="p-2 hover:bg-white/5 rounded-full text-muted-foreground">
-                          <MoreVertical className="w-5 h-5" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="bg-[#1e1e1e] border-white/10 text-white rounded-2xl p-1 min-w-[140px]">
-                        <DropdownMenuItem 
-                          className="rounded-xl gap-2 focus:bg-white/5 focus:text-white"
-                          onClick={() => setEditingAccount(account)}
-                        >
-                          <Pencil className="w-4 h-4" />
-                          Edit Akun
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          className="rounded-xl gap-2 text-red-400 focus:bg-red-500/10 focus:text-red-400"
-                          onClick={() => handleDelete(account.id)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          Hapus
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <History className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                    {isAdmin && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <button className="p-2 hover:bg-white/5 rounded-full text-muted-foreground">
+                            <MoreVertical className="w-5 h-5" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="bg-[#1e1e1e] border-white/10 text-white rounded-2xl p-1 min-w-[140px]">
+                          <DropdownMenuItem 
+                            className="rounded-xl gap-2 focus:bg-white/5 focus:text-white"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setEditingAccount(account)
+                            }}
+                          >
+                            <Pencil className="w-4 h-4" />
+                            Edit Akun
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            className="rounded-xl gap-2 text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDelete(account.id)
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Hapus
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
                 </div>
               )
             })}
@@ -206,6 +231,38 @@ export default function CashAccountsPage() {
         )}
       </main>
 
+      {/* Mutation History Sheet */}
+      <Sheet open={!!viewingMutationAccount} onOpenChange={(open) => !open && setViewingMutationAccount(null)}>
+        <SheetContent side="bottom" className="h-[80vh] bg-[#121212] border-white/10 text-white rounded-t-[2.5rem] p-0 overflow-hidden">
+          <div className="h-full flex flex-col">
+            <div className="p-6 border-b border-white/5">
+              <SheetHeader className="mb-4">
+                <SheetTitle className="text-left text-xl font-bold flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#00bfa5]/10 flex items-center justify-center text-[#00bfa5]">
+                    <History className="w-6 h-6" />
+                  </div>
+                  Mutasi: {viewingMutationAccount?.name}
+                </SheetTitle>
+              </SheetHeader>
+              <div className="flex justify-between items-center p-4 bg-white/5 rounded-2xl border border-white/5">
+                <div>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Saldo Terkini</p>
+                  <p className="text-lg font-bold text-[#00bfa5]">{viewingMutationAccount ? formatCurrency(viewingMutationAccount.balance) : '-'}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Tipe</p>
+                  <p className="text-xs font-bold uppercase">{viewingMutationAccount?.type}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <MutationList accountId={viewingMutationAccount?.id || ""} />
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
       {/* Edit Dialog */}
       <Dialog open={!!editingAccount} onOpenChange={(open) => !open && setEditingAccount(null)}>
         <DialogContent className="bg-[#1e1e1e] border-white/10 text-white max-w-[95vw] sm:max-w-md rounded-3xl">
@@ -221,6 +278,88 @@ export default function CashAccountsPage() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+function MutationList({ accountId }: { accountId: string }) {
+  const db = useFirestore()
+  
+  // Query for transactions where this account is either sender or receiver
+  // Note: Firestore doesn't support OR between different fields easily in a simple query
+  // We'll fetch all transactions for the agent and filter locally for now, 
+  // or fetch two separate queries if needed for scale. 
+  // For prototyping, we'll fetch agent transactions and filter.
+  const txQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(
+      collection(db, "agent_accounts", SHARED_AGENT_ID, "transactions"),
+      orderBy("date", "desc")
+    )
+  }, [db, accountId])
+
+  const { data: allTransactions, isLoading } = useCollection<Transaction>(txQuery)
+
+  const accountTransactions = allTransactions?.filter(tx => 
+    tx.fromAccountId === accountId || tx.toAccountId === accountId
+  ) || []
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 opacity-50">
+        <Loader2 className="w-8 h-8 animate-spin text-[#00bfa5]" />
+        <p className="mt-4 text-sm">Memuat mutasi...</p>
+      </div>
+    )
+  }
+
+  if (accountTransactions.length === 0) {
+    return (
+      <div className="py-20 text-center space-y-4 opacity-50">
+        <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto">
+          <Search className="w-8 h-8" />
+        </div>
+        <p className="text-sm font-medium">Belum ada riwayat mutasi.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {accountTransactions.map((tx) => {
+        const isOutflow = tx.fromAccountId === accountId
+        const isInflow = tx.toAccountId === accountId
+        
+        return (
+          <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+            <div className="flex items-center gap-4">
+              <div className={cn(
+                "w-10 h-10 rounded-xl flex items-center justify-center",
+                isOutflow ? "bg-red-500/10 text-red-400" : "bg-green-500/10 text-green-400"
+              )}>
+                {isOutflow ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />}
+              </div>
+              <div>
+                <p className="text-sm font-bold">{tx.serviceType}</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold">
+                  {format(new Date(tx.date), "dd MMM, HH:mm")} • {tx.recordedBy}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className={cn(
+                "text-sm font-bold",
+                isOutflow ? "text-white" : "text-green-400"
+              )}>
+                {isOutflow ? "-" : "+"} {new Intl.NumberFormat('id-ID').format(isOutflow ? tx.amount : tx.netAmount)}
+              </p>
+              <p className="text-[10px] text-muted-foreground italic truncate max-w-[120px]">
+                {tx.description}
+              </p>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

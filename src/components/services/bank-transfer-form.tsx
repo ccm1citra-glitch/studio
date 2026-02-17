@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useRef, useEffect } from "react"
@@ -29,7 +30,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useFirestore, useUser, updateDocumentNonBlocking, useCollection, useDoc, useMemoFirebase } from "@/firebase"
+import { 
+  useFirestore, 
+  useUser, 
+  updateDocumentNonBlocking, 
+  setDocumentNonBlocking,
+  useCollection, 
+  useDoc, 
+  useMemoFirebase 
+} from "@/firebase"
 import { doc, collection, query, where } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -158,6 +167,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
     if (!sourceAcc || !paymentAcc) {
       setIsSaving(false)
+      toast({ variant: "destructive", title: "Data akun tidak lengkap" })
       return
     }
 
@@ -176,22 +186,20 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
       const txRef = doc(db, "agent_accounts", agentAccountId, "transactions", txId)
       const profit = values.serviceFee - values.bankFee
 
-      import("@/firebase").then(({ setDocumentNonBlocking }) => {
-        setDocumentNonBlocking(txRef, {
-          id: txId,
-          agentAccountId,
-          date: new Date().toISOString(),
-          amount: values.nominal,
-          fee: profit,
-          netAmount: totalInflow,
-          type: 'Transfer',
-          serviceType: `TF/Bayar ${values.bankName}`,
-          fromAccountId: sourceAcc.id,
-          toAccountId: paymentAcc.id,
-          description: `TF ke ${values.recipientName} via ${values.bankName}`,
-          recordedBy: user.displayName || user.email || 'Unknown'
-        }, { merge: true })
-      })
+      setDocumentNonBlocking(txRef, {
+        id: txId,
+        agentAccountId,
+        date: new Date().toISOString(),
+        amount: values.nominal,
+        fee: profit,
+        netAmount: totalInflow,
+        type: 'Transfer',
+        serviceType: `TF/Bayar ${values.bankName}`,
+        fromAccountId: sourceAcc.id,
+        toAccountId: paymentAcc.id,
+        description: `TF ke ${values.recipientName} via ${values.bankName}`,
+        recordedBy: user.displayName || user.email || 'Unknown'
+      }, { merge: true })
 
       setIsSaving(false)
       setShowSuccessDialog(true)
@@ -221,7 +229,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
   if (isSearchingAccount) {
     return (
-      <div className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col pointer-events-auto">
+      <div className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col pointer-events-auto text-white">
         <div className="px-4 py-3 flex items-center gap-4 bg-[#0a0a0a] border-b border-white/5">
           <button onClick={() => { setIsSearchingAccount(null); setSearchTerm(""); }} className="p-1.5 hover:bg-white/5 rounded-full">
             <ArrowLeft className="w-5 h-5 text-white/70" />

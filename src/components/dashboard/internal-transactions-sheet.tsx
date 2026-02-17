@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useRef, useEffect } from "react"
@@ -44,7 +45,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { useFirestore, useUser, updateDocumentNonBlocking } from "@/firebase"
+import { useFirestore, useUser, updateDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -583,12 +584,10 @@ function CurrencyInput({ control, name, label }: any) {
 function recordTx(db: any, agentAccountId: string, tx: any) {
   const txId = `int-${Date.now()}`
   const txRef = doc(db, "agent_accounts", agentAccountId, "transactions", txId)
-  import("@/firebase").then(({ setDocumentNonBlocking }) => {
-    setDocumentNonBlocking(txRef, {
-      ...tx,
-      id: txId,
-      agentAccountId,
-      date: new Date().toISOString()
-    }, { merge: true })
-  })
+  setDocumentNonBlocking(txRef, {
+    ...tx,
+    id: txId,
+    agentAccountId,
+    date: new Date().toISOString()
+  }, { merge: true })
 }

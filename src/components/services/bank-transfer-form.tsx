@@ -14,7 +14,8 @@ import {
   Wallet,
   Calculator,
   ChevronDown,
-  X
+  X,
+  Plus
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { CashAccount } from "@/lib/types"
@@ -43,23 +44,31 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-const INDONESIAN_BANKS = [
+// Extended list of Banks, E-Wallets, Billers, and Marketplaces
+const MASTER_SERVICES = [
+  // Banks
   "BRI", "BCA", "MANDIRI", "BNI", "BSI", "BTN", "DANAMON", "CIMB NIAGA", "PERMATA", 
   "OCBC", "PANIN", "MAYBANK", "SEABANK", "BANK JAGO", "BANK NEO", "ALOBANK", 
   "RAYA", "BLU", "BANK JATENG", "BANK JATIM", "BANK JABAR", "BANK DKI", "BANK SUMUT",
-  "BANK SULSELBAR", "BANK KALBAR", "BANK KALSEL", "BANK KALTIMTARA", "BANK NAGARI",
-  "BANK RIAU KEPRI", "BANK NTB SYARIAH", "BANK PAPUA", "BANK MALUKU", "BANK BENGKULU",
-  "LINE BANK", "BANK COMMONWEALTH", "BANK MEGA", "BANK BUKOPIN", "BANK MUAMALAT"
+  "LINE BANK", "BANK COMMONWEALTH", "BANK MEGA", "BANK BUKOPIN", "BANK MUAMALAT",
+  // E-Wallets
+  "DANA", "OVO", "GOPAY", "SHOPEEPAY", "LINKAJA", "I.SAKU", "SAKUKU", "ASTRAPAY",
+  // Multifinance & Billers
+  "FIF GROUP", "BAF", "ADIRA FINANCE", "OTO FINANCE", "WOM FINANCE", "AKULAKU", "KREDIVO",
+  // Marketplaces & Logistics
+  "TOKOPEDIA", "SHOPEE", "TIKTOK SHOP", "LAZADA", "SHOPEE XPRESS", "GRAB", "GOJEK",
+  // Virtual Accounts
+  "BRIVA", "VA BCA", "VA MANDIRI", "VA BNI", "VA PERMATA"
 ].sort()
 
-const FAVORITE_BANKS = ["BRI", "BCA", "MANDIRI", "BNI", "BSI", "SEABANK", "BANK JAGO", "BANK NEO"]
+const FAVORITE_SERVICES = ["BRI", "BCA", "MANDIRI", "DANA", "GOPAY", "OVO", "SHOPEEPAY", "FIF GROUP"]
 
 const formSchema = z.object({
   sourceAccountId: z.string().min(1, "Pilih sumber dana"),
-  bankName: z.string().min(1, "Pilih bank tujuan"),
-  recipientName: z.string().min(2, "Nama penerima minimal 2 karakter"),
+  bankName: z.string().min(1, "Pilih layanan tujuan"),
+  recipientName: z.string().min(2, "Nama penerima/ID pelanggan minimal 2 karakter"),
   nominal: z.coerce.number().min(1000, "Minimal transfer Rp 1.000"),
-  bankFee: z.coerce.number().min(0, "Biaya bank tidak boleh negatif"),
+  bankFee: z.coerce.number().min(0, "Biaya modal tidak boleh negatif"),
   serviceFee: z.coerce.number().min(0, "Biaya layanan tidak boleh negatif"),
   paymentAccountId: z.string().min(1, "Pilih metode bayar pelanggan"),
 })
@@ -151,7 +160,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
           fee: profit,
           netAmount: totalInflow,
           type: 'Transfer',
-          serviceType: `Transfer Bank ${values.bankName}`,
+          serviceType: `TF/Bayar ${values.bankName}`,
           fromAccountId: sourceAcc.id,
           toAccountId: paymentAcc.id,
           description: `TF ke ${values.recipientName} via ${values.bankName}`,
@@ -178,7 +187,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
   }
 
   const filteredItems = isSearchingAccount === 'bank' 
-    ? INDONESIAN_BANKS.filter(b => b.toLowerCase().includes(searchTerm.toLowerCase()))
+    ? MASTER_SERVICES.filter(b => b.toLowerCase().includes(searchTerm.toLowerCase()))
     : accounts.filter(acc => 
         acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         acc.type.toLowerCase().includes(searchTerm.toLowerCase())
@@ -196,7 +205,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
             <input
               ref={searchInputRef}
               type="text"
-              placeholder={isSearchingAccount === 'bank' ? "Ketik nama bank..." : "Ketik nama akun..."}
+              placeholder={isSearchingAccount === 'bank' ? "Cari Bank, E-Wallet, atau Tagihan..." : "Ketik nama akun..."}
               className="w-full h-12 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 text-white focus:outline-none focus:border-[#00bfa5]/50 pointer-events-auto"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -206,6 +215,26 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
         </div>
         <ScrollArea className="flex-1 px-4 py-4">
           <div className="grid gap-2 max-w-md mx-auto">
+            {isSearchingAccount === 'bank' && searchTerm && !MASTER_SERVICES.some(s => s.toLowerCase() === searchTerm.toLowerCase()) && (
+              <button
+                type="button"
+                onClick={() => {
+                  form.setValue('bankName', searchTerm.toUpperCase())
+                  setIsSearchingAccount(null)
+                  setSearchTerm("")
+                }}
+                className="w-full p-4 bg-[#00bfa5]/10 border border-[#00bfa5]/30 rounded-2xl text-left transition-all flex items-center gap-3 group"
+              >
+                <div className="w-10 h-10 rounded-full bg-[#00bfa5] flex items-center justify-center text-white">
+                  <Plus className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-[#00bfa5]">Gunakan: "{searchTerm.toUpperCase()}"</p>
+                  <p className="text-[10px] text-muted-foreground">Layanan ini tidak ada di daftar, gunakan input manual.</p>
+                </div>
+              </button>
+            )}
+
             {isSearchingAccount === 'bank' ? (
               (filteredItems as string[]).map(bank => (
                 <button
@@ -262,20 +291,20 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
           <button onClick={() => setStep('input')} className="p-1.5 hover:bg-white/5 rounded-full">
             <ArrowLeft className="w-6 h-6" />
           </button>
-          <h2 className="text-xl font-bold">Ringkasan Transfer</h2>
+          <h2 className="text-xl font-bold">Ringkasan Transaksi</h2>
         </div>
 
         <ScrollArea className="flex-1 px-6 py-8">
           <div className="max-w-md mx-auto space-y-4">
             <div className="bg-[#1e1e1e] rounded-[2rem] p-6 border border-white/5 space-y-4 shadow-xl">
               <div className="text-center pb-2 border-b border-white/5">
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Bank Tujuan</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Layanan Tujuan</p>
                 <p className="text-2xl font-black text-[#00bfa5]">{values.bankName}</p>
               </div>
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-0.5">
-                  <p className="text-[9px] text-muted-foreground uppercase font-bold">Penerima</p>
+                  <p className="text-[9px] text-muted-foreground uppercase font-bold">Penerima/ID</p>
                   <p className="text-sm font-bold uppercase">{values.recipientName}</p>
                 </div>
                 <div className="text-right space-y-0.5">
@@ -286,11 +315,11 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
               <div className="pt-4 border-t border-white/5 space-y-2">
                 <div className="flex justify-between items-center text-xs text-muted-foreground">
-                  <span>Admin Layanan</span>
+                  <span>Biaya Layanan</span>
                   <span className="font-bold text-white">Rp {formatCurrency(values.serviceFee)}</span>
                 </div>
                 <div className="pt-2 border-t border-white/10 flex justify-between items-end">
-                  <span className="text-xs font-bold text-muted-foreground uppercase">Total Bayar</span>
+                  <span className="text-xs font-bold text-muted-foreground uppercase">Total Bayar Nasabah</span>
                   <span className="text-2xl font-black text-[#00bfa5]">Rp {formatCurrency(totalBill)}</span>
                 </div>
               </div>
@@ -298,11 +327,11 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
             <div className="bg-white/5 rounded-2xl p-4 border border-white/5 grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <p className="text-[8px] text-muted-foreground font-bold uppercase">Sumber Saldo</p>
+                <p className="text-[8px] text-muted-foreground font-bold uppercase">Sumber Dana (Agen)</p>
                 <p className="text-xs font-bold truncate">{sourceAcc?.name}</p>
               </div>
               <div className="text-right space-y-1">
-                <p className="text-[8px] text-muted-foreground font-bold uppercase">Penerimaan Dana</p>
+                <p className="text-[8px] text-muted-foreground font-bold uppercase">Metode Pembayaran</p>
                 <p className="text-xs font-bold truncate">{paymentAcc?.name}</p>
               </div>
             </div>
@@ -315,7 +344,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
             disabled={isSaving}
             className="w-full h-16 bg-[#00bfa5] hover:bg-[#00bfa5]/90 text-white font-bold rounded-2xl text-lg gap-3"
           >
-            {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "Konfirmasi & Simpan"}
+            {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : "Konfirmasi & Proses"}
           </Button>
         </div>
 
@@ -325,12 +354,12 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               <div className="w-16 h-16 bg-[#00bfa5]/10 rounded-full flex items-center justify-center text-[#00bfa5] mb-4">
                 <Check className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold">Berhasil!</h3>
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Transaksi transfer bank telah dicatat dalam mutasi harian Anda.</p>
+              <h3 className="text-xl font-bold">Transaksi Sukses!</h3>
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Pencatatan mutasi untuk {values.bankName} berhasil disimpan.</p>
               
               <div className="w-full grid grid-cols-2 gap-3 mt-8">
                 <Button variant="outline" onClick={onClose} className="rounded-xl h-12 border-white/10 font-bold">Selesai</Button>
-                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold">Transaksi Lagi</Button>
+                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold">Transaksi Baru</Button>
               </div>
             </div>
           </DialogContent>
@@ -346,23 +375,24 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
           <button onClick={onClose} className="p-1.5 hover:bg-white/5 rounded-full">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-lg font-bold">Transfer Bank</h2>
+          <h2 className="text-lg font-bold">Layanan Transfer & Bayar</h2>
         </div>
       </div>
 
       <ScrollArea className="flex-1">
         <Form {...form}>
-          <form className="max-w-md mx-auto p-5 space-y-4 pb-24">
+          <form className="max-w-md mx-auto p-5 space-y-3 pb-24">
             
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <span className="text-[9px] font-bold text-muted-foreground uppercase ml-1 block">Pake Saldo Apa?</span>
+            {/* Account Selection Row */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-[8px] font-bold text-muted-foreground uppercase ml-1">Sumber Saldo Agen</label>
                 <button
                   type="button"
                   onClick={() => setIsSearchingAccount('source')}
-                  className="w-full flex items-center justify-between p-3 bg-[#1e1e1e] border border-white/5 rounded-xl hover:bg-white/5 transition-all text-left"
+                  className="w-full flex items-center justify-between p-2.5 bg-[#1e1e1e] border border-white/5 rounded-xl hover:bg-white/5 transition-all text-left"
                 >
-                  <span className="text-xs font-bold truncate">
+                  <span className="text-[10px] font-bold truncate">
                     {form.watch("sourceAccountId") 
                       ? accounts.find(a => a.id === form.watch("sourceAccountId"))?.name 
                       : "Pilih Akun"}
@@ -370,14 +400,14 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                   <ChevronDown className="w-3 h-3 text-muted-foreground" />
                 </button>
               </div>
-              <div className="space-y-1.5">
-                <span className="text-[9px] font-bold text-muted-foreground uppercase ml-1 block">Nasabah Bayar Ke</span>
+              <div className="space-y-1">
+                <label className="text-[8px] font-bold text-muted-foreground uppercase ml-1">Bayar Ke (Nasabah)</label>
                 <button
                   type="button"
                   onClick={() => setIsSearchingAccount('payment')}
-                  className="w-full flex items-center justify-between p-3 bg-[#1e1e1e] border border-white/5 rounded-xl hover:bg-white/5 transition-all text-left"
+                  className="w-full flex items-center justify-between p-2.5 bg-[#1e1e1e] border border-white/5 rounded-xl hover:bg-white/5 transition-all text-left"
                 >
-                  <span className="text-xs font-bold truncate">
+                  <span className="text-[10px] font-bold truncate">
                     {form.watch("paymentAccountId") 
                       ? accounts.find(a => a.id === form.watch("paymentAccountId"))?.name 
                       : "Pilih Akun"}
@@ -387,10 +417,11 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               </div>
             </div>
 
+            {/* Destination Biller/Bank Selection */}
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <Building2 className="w-4 h-4 text-[#00bfa5]" />
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Rekening Tujuan</h3>
+                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Tujuan: Bank, E-Wallet, Tagihan</h3>
               </div>
               
               <FormField
@@ -399,33 +430,33 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                 render={({ field }) => (
                   <FormItem className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Nama Bank</FormLabel>
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Nama Bank/Biller</FormLabel>
                       <button 
                         type="button" 
                         onClick={() => setIsSearchingAccount('bank')}
                         className="text-[9px] font-bold text-[#00bfa5] hover:underline"
                       >
-                        Cari Bank Lain
+                        Cari Bank/Layanan Lain
                       </button>
                     </div>
                     <div className="grid grid-cols-4 gap-1.5">
-                      {FAVORITE_BANKS.map(bank => (
+                      {FAVORITE_SERVICES.map(service => (
                         <button
-                          key={bank}
+                          key={service}
                           type="button"
-                          onClick={() => field.onChange(bank)}
+                          onClick={() => field.onChange(service)}
                           className={cn(
                             "py-2 rounded-lg text-[9px] font-bold border transition-all",
-                            field.value === bank 
+                            field.value === service 
                               ? "bg-[#00bfa5]/10 border-[#00bfa5] text-[#00bfa5]" 
                               : "bg-white/5 border-transparent text-muted-foreground"
                           )}
                         >
-                          {bank}
+                          {service}
                         </button>
                       ))}
                     </div>
-                    {field.value && !FAVORITE_BANKS.includes(field.value) && (
+                    {field.value && !FAVORITE_SERVICES.includes(field.value) && (
                       <div className="p-2 bg-[#00bfa5]/10 border border-[#00bfa5]/20 rounded-lg flex items-center justify-between">
                         <span className="text-[10px] font-bold text-[#00bfa5]">{field.value}</span>
                         <X className="w-3 h-3 text-[#00bfa5] cursor-pointer" onClick={() => field.onChange("")} />
@@ -441,24 +472,26 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                 name="recipientName"
                 render={({ field }) => (
                   <FormItem className="space-y-1">
-                    <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Atas Nama Penerima</FormLabel>
+                    <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Atas Nama / ID Pelanggan</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="BUDI SANTOSO" 
+                        placeholder="CONTOH: BUDI / 0812XXXX / 123456" 
                         className="h-11 bg-white/5 border-white/10 rounded-xl font-bold uppercase text-xs" 
                         {...field} 
                       />
                     </FormControl>
+                    <FormDescription className="text-[8px]">Gunakan nama penerima atau ID pelanggan e-wallet/tagihan.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
 
+            {/* Financial Details */}
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <Calculator className="w-4 h-4 text-[#00bfa5]" />
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Input Nominal</h3>
+                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Detail Nominal</h3>
               </div>
 
               <FormField
@@ -466,7 +499,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                 name="nominal"
                 render={({ field }) => (
                   <FormItem className="space-y-1">
-                    <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Jumlah Transfer</FormLabel>
+                    <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Jumlah Nominal (Yang Terkirim)</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-[#00bfa5] text-sm">Rp</span>
@@ -493,7 +526,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                   name="bankFee"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Modal Bank</FormLabel>
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Modal (Admin Bank)</FormLabel>
                       <FormControl>
                         <Input 
                           type="text" 
@@ -514,7 +547,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                   name="serviceFee"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Layanan Agen</FormLabel>
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Layanan (Untung Agen)</FormLabel>
                       <FormControl>
                         <Input 
                           type="text" 
@@ -533,13 +566,14 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               </div>
             </div>
 
+            {/* Live Calculation Summary */}
             <div className="p-4 bg-[#00bfa5]/10 border border-[#00bfa5]/20 rounded-2xl flex items-center justify-between">
               <div>
                 <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Total Bayar Nasabah</p>
                 <p className="text-xl font-black text-[#00bfa5]">Rp {formatCurrency(totalBill)}</p>
               </div>
               <div className="text-right">
-                <p className="text-[8px] font-bold text-muted-foreground uppercase">Estimasi Untung</p>
+                <p className="text-[8px] font-bold text-muted-foreground uppercase">Estimasi Laba</p>
                 <p className="text-xs font-bold text-white">Rp {formatCurrency(watchServiceFee - form.watch("bankFee"))}</p>
               </div>
             </div>

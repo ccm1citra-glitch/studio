@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useRef, useEffect } from "react"
@@ -36,6 +37,9 @@ import { useToast } from "@/hooks/use-toast"
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog"
 
 // Extended list of Banks, E-Wallets, Billers, and Marketplaces
@@ -345,6 +349,10 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
         <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
           <DialogContent className="bg-[#1e1e1e] border-white/10 text-white rounded-[2rem] max-w-xs sm:max-w-sm border-none shadow-2xl">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Transaksi Sukses</DialogTitle>
+              <DialogDescription>Rincian status pengiriman dana nasabah.</DialogDescription>
+            </DialogHeader>
             <div className="flex flex-col items-center py-6 text-center">
               <div className="w-16 h-16 bg-[#00bfa5]/10 rounded-full flex items-center justify-center text-[#00bfa5] mb-4">
                 <Check className="w-8 h-8" />
@@ -362,6 +370,8 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
       </div>
     )
   }
+
+  const selectedBank = form.watch("bankName")
 
   return (
     <div className="fixed inset-0 z-[60] bg-[#0a0a0a] flex flex-col overflow-hidden text-white">

@@ -48,6 +48,18 @@ service cloud.firestore {
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (isAdmin() || belongsToAgent(agentAccountId));
       allow delete: if isAdmin();
+
+      // Rule for settings sub-collection (Automation Config)
+      match /settings/{settingId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
+      }
+
+      // Rule for transfer automation rules
+      match /transfer_automation/{ruleId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
+      }
     }
 
     match /agent_accounts/{agentAccountId}/cash_accounts/{accountId} {

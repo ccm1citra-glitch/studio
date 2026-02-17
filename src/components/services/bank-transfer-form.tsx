@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef, useEffect } from "react"
@@ -9,9 +8,6 @@ import {
   Loader2, 
   ChevronRight, 
   Building2, 
-  User, 
-  Banknote, 
-  Wallet,
   Calculator,
   ChevronDown,
   X,
@@ -40,8 +36,6 @@ import { useToast } from "@/hooks/use-toast"
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog"
 
 // Extended list of Banks, E-Wallets, Billers, and Marketplaces
@@ -97,7 +91,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
     resolver: zodResolver(formSchema),
     defaultValues: {
       sourceAccountId: accounts.find(a => a.type === 'bank' || a.type === 'ewallet')?.id || "",
-      bankName: "BRI",
+      bankName: "",
       recipientName: "",
       nominal: 0,
       bankFee: 2500,
@@ -181,6 +175,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
       ...form.getValues(),
       recipientName: "",
       nominal: 0,
+      bankName: "",
     })
     setStep('input')
     setShowSuccessDialog(false)
@@ -349,17 +344,17 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
         </div>
 
         <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
-          <DialogContent className="bg-[#1e1e1e] border-white/10 text-white rounded-[2rem] max-w-xs sm:max-w-sm">
+          <DialogContent className="bg-[#1e1e1e] border-white/10 text-white rounded-[2rem] max-w-xs sm:max-w-sm border-none shadow-2xl">
             <div className="flex flex-col items-center py-6 text-center">
               <div className="w-16 h-16 bg-[#00bfa5]/10 rounded-full flex items-center justify-center text-[#00bfa5] mb-4">
                 <Check className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-bold">Transaksi Sukses!</h3>
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">Pencatatan mutasi untuk {values.bankName} berhasil disimpan.</p>
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed px-4">Pencatatan mutasi untuk {values.bankName} berhasil disimpan ke sistem.</p>
               
-              <div className="w-full grid grid-cols-2 gap-3 mt-8">
-                <Button variant="outline" onClick={onClose} className="rounded-xl h-12 border-white/10 font-bold">Selesai</Button>
-                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold">Transaksi Baru</Button>
+              <div className="w-full grid grid-cols-2 gap-3 mt-8 px-4">
+                <Button variant="outline" onClick={onClose} className="rounded-xl h-12 border-white/10 font-bold bg-white/5 hover:bg-white/10 text-white">Selesai</Button>
+                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold text-white">Lagi</Button>
               </div>
             </div>
           </DialogContent>
@@ -421,7 +416,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <Building2 className="w-4 h-4 text-[#00bfa5]" />
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Tujuan: Bank, E-Wallet, Tagihan</h3>
+                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Layanan Tujuan</h3>
               </div>
               
               <FormField
@@ -430,36 +425,49 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                 render={({ field }) => (
                   <FormItem className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Nama Bank/Biller</FormLabel>
-                      <button 
-                        type="button" 
-                        onClick={() => setIsSearchingAccount('bank')}
-                        className="text-[9px] font-bold text-[#00bfa5] hover:underline"
-                      >
-                        Cari Bank/Layanan Lain
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {FAVORITE_SERVICES.map(service => (
-                        <button
-                          key={service}
-                          type="button"
-                          onClick={() => field.onChange(service)}
-                          className={cn(
-                            "py-2 rounded-lg text-[9px] font-bold border transition-all",
-                            field.value === service 
-                              ? "bg-[#00bfa5]/10 border-[#00bfa5] text-[#00bfa5]" 
-                              : "bg-white/5 border-transparent text-muted-foreground"
-                          )}
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Pilih Bank / E-Wallet / Biller</FormLabel>
+                      {!field.value && (
+                        <button 
+                          type="button" 
+                          onClick={() => setIsSearchingAccount('bank')}
+                          className="text-[9px] font-bold text-[#00bfa5] hover:underline"
                         >
-                          {service}
+                          Cari Lainnya
                         </button>
-                      ))}
+                      )}
                     </div>
-                    {field.value && !FAVORITE_SERVICES.includes(field.value) && (
-                      <div className="p-2 bg-[#00bfa5]/10 border border-[#00bfa5]/20 rounded-lg flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-[#00bfa5]">{field.value}</span>
-                        <X className="w-3 h-3 text-[#00bfa5] cursor-pointer" onClick={() => field.onChange("")} />
+
+                    {!field.value ? (
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {FAVORITE_SERVICES.map(service => (
+                          <button
+                            key={service}
+                            type="button"
+                            onClick={() => field.onChange(service)}
+                            className="py-2.5 rounded-lg text-[9px] font-bold border bg-white/5 border-transparent text-muted-foreground transition-all active:scale-95 hover:bg-white/10"
+                          >
+                            {service}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-3 bg-[#00bfa5]/10 border border-[#00bfa5]/20 rounded-xl flex items-center justify-between animate-in fade-in slide-in-from-top-1 duration-200">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#00bfa5] flex items-center justify-center text-white font-bold text-[10px]">
+                            {field.value.substring(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-bold text-[#00bfa5] leading-none uppercase">{field.value}</p>
+                            <p className="text-[8px] text-[#00bfa5]/60 mt-0.5">Tujuan Terpilih</p>
+                          </div>
+                        </div>
+                        <button 
+                          type="button"
+                          onClick={() => field.onChange("")}
+                          className="p-1.5 hover:bg-[#00bfa5]/20 rounded-full text-[#00bfa5] transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
                     )}
                     <FormMessage />
@@ -475,12 +483,11 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                     <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Atas Nama / ID Pelanggan</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="CONTOH: BUDI / 0812XXXX / 123456" 
+                        placeholder="CONTOH: BUDI / 0812XXXX" 
                         className="h-11 bg-white/5 border-white/10 rounded-xl font-bold uppercase text-xs" 
                         {...field} 
                       />
                     </FormControl>
-                    <FormDescription className="text-[8px]">Gunakan nama penerima atau ID pelanggan e-wallet/tagihan.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -526,7 +533,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                   name="bankFee"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Modal (Admin Bank)</FormLabel>
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Modal (Admin Bank)</FormLabel>
                       <FormControl>
                         <Input 
                           type="text" 
@@ -547,7 +554,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                   name="serviceFee"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Biaya Layanan (Untung Agen)</FormLabel>
+                      <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase">Layanan (Untung Agen)</FormLabel>
                       <FormControl>
                         <Input 
                           type="text" 

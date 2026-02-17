@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -30,7 +29,8 @@ import {
   History,
   X,
   Calendar,
-  Zap
+  Zap,
+  Tag
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccountForm } from "@/components/accounts/account-form"
@@ -120,7 +120,7 @@ export default function CashAccountsPage() {
           >
             <ArrowLeft className="w-6 h-6" />
           </button>
-          <h1 className="text-xl font-bold text-white/90">Akun Kas</h1>
+          <h1 className="text-xl font-bold text-white/90">Pengaturan Akun</h1>
         </div>
 
         {isAdmin && (
@@ -147,23 +147,33 @@ export default function CashAccountsPage() {
       <main className="flex-1 p-6 space-y-6">
         
         {isAdmin && (
-          <button 
-            onClick={() => router.push('/accounts/automation')}
-            className="w-full bg-[#00bfa5]/10 border border-[#00bfa5]/20 p-5 rounded-3xl flex items-center justify-between group transition-all hover:bg-[#00bfa5]/15"
-          >
-            <div className="flex items-center gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            <button 
+              onClick={() => router.push('/accounts/automation')}
+              className="bg-[#00bfa5]/10 border border-[#00bfa5]/20 p-5 rounded-3xl flex flex-col items-center justify-center gap-3 transition-all hover:bg-[#00bfa5]/15"
+            >
               <div className="w-12 h-12 bg-[#00bfa5] rounded-2xl flex items-center justify-center text-white shadow-[0_4px_12px_rgba(0,191,165,0.3)]">
                 <Zap className="w-6 h-6" />
               </div>
-              <div className="text-left">
+              <div className="text-center">
                 <h3 className="font-black text-sm text-[#00bfa5]">Automasi</h3>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest mt-0.5">Auto pilih bank tujuan</p>
+                <p className="text-[8px] text-muted-foreground uppercase font-bold tracking-widest mt-0.5">Pemetaan Bank</p>
               </div>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-              <ArrowUpRight className="w-5 h-5 text-[#00bfa5]" />
-            </div>
-          </button>
+            </button>
+
+            <button 
+              onClick={() => router.push('/accounts/fees')}
+              className="bg-blue-500/10 border border-blue-500/20 p-5 rounded-3xl flex flex-col items-center justify-center gap-3 transition-all hover:bg-blue-500/15"
+            >
+              <div className="w-12 h-12 bg-blue-500 rounded-2xl flex items-center justify-center text-white shadow-[0_4px_12px_rgba(59,130,246,0.3)]">
+                <Tag className="w-6 h-6" />
+              </div>
+              <div className="text-center">
+                <h3 className="font-black text-sm text-blue-400">Tarif Jasa</h3>
+                <p className="text-[8px] text-muted-foreground uppercase font-bold tracking-widest mt-0.5">Automasi Biaya</p>
+              </div>
+            </button>
+          </div>
         )}
 
         <div className="space-y-4">

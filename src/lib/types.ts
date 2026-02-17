@@ -1,4 +1,3 @@
-
 export type CashAccountType = 'cash' | 'bank' | 'ewallet' | 'ppob' | 'merchant';
 
 export interface CashAccount {
@@ -43,4 +42,15 @@ export interface TransferAutomationRule {
 
 export interface AutomationConfig {
   isActive: boolean;
+}
+
+export type FeeServiceType = 'transfer-bank' | 'tarik-tunai' | 'tarik-tunai-kjp';
+
+export interface FeeRangeRule {
+  id: string;
+  agentAccountId: string;
+  serviceType: FeeServiceType;
+  min: number;
+  max: number;
+  fee: number;
 }

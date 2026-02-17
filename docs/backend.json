@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "AgentAccount": {
@@ -79,6 +78,20 @@
         "isActive": { "type": "boolean" }
       },
       "required": ["isActive"]
+    },
+    "FeeRangeRule": {
+      "title": "FeeRangeRule",
+      "type": "object",
+      "description": "Aturan biaya layanan berdasarkan rentang nominal.",
+      "properties": {
+        "id": { "type": "string" },
+        "agentAccountId": { "type": "string" },
+        "serviceType": { "type": "string", "enum": ["transfer-bank", "tarik-tunai", "tarik-tunai-kjp"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "fee": { "type": "number" }
+      },
+      "required": ["id", "agentAccountId", "serviceType", "min", "max", "fee"]
     }
   },
   "auth": {
@@ -108,6 +121,10 @@
     "/agent_accounts/{agentAccountId}/settings/automation": {
       "schema": "AutomationConfig",
       "description": "Status aktif/mati fitur automasi."
+    },
+    "/agent_accounts/{agentAccountId}/fee_rules/{ruleId}": {
+      "schema": "FeeRangeRule",
+      "description": "Daftar tarif jasa berdasarkan rentang."
     }
   }
 }

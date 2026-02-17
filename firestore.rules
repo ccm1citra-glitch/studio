@@ -60,6 +60,12 @@ service cloud.firestore {
         allow get, list: if isSignedIn();
         allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
       }
+
+      // Rule for fee range rules
+      match /fee_rules/{ruleId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
+      }
     }
 
     match /agent_accounts/{agentAccountId}/cash_accounts/{accountId} {

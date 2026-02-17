@@ -3,8 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BRICASHFLOW SECURITY RULES - UPDATED
-     * Versi ini dioptimalkan untuk memastikan fitur automasi tidak terblokir.
+     * BRICASHFLOW SECURITY RULES - FINAL OPTIMIZATION
+     * Memastikan akses baca terbuka untuk semua anggota agen agar automasi tidak terblokir.
      */
 
     // --- Helper Functions ---
@@ -43,24 +43,45 @@ service cloud.firestore {
 
     // Akun Agen dan Sub-koleksinya
     match /agent_accounts/{agentAccountId} {
-      // Izinkan akses baca dasar untuk semua pengguna yang login
+      // Izinkan akses baca dasar untuk agen
       allow read: if isSignedIn();
       allow create: if isSignedIn();
       allow update: if isAdmin();
 
-      // Aturan untuk SEMUA sub-koleksi di dalam agen (fee_rules, automation, dll)
-      // Menggunakan wildcard recursive agar tidak ada yang terlewat
-      match /{allSubcollections=**} {
-        // Izinkan baca untuk semua anggota agen agar automasi jalan
+      // Aturan Eksplisit untuk Tarif Jasa (Penting untuk Automasi)
+      match /fee_rules/{ruleId} {
         allow read: if isSignedIn();
-        
-        // Izinkan tulis jika dia Admin
         allow write: if isAdmin();
       }
 
-      // Aturan spesifik tambahan untuk keamanan ekstra pada transaksi
+      // Aturan Eksplisit untuk Automasi Transfer
+      match /transfer_automation/{ruleId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+      }
+
+      // Aturan Eksplisit untuk Pengaturan (Status Automasi)
+      match /settings/{settingId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+      }
+
+      // Aturan untuk Akun Kas dan Transaksi
+      match /cash_accounts/{accountId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+      }
+
       match /transactions/{transactionId} {
+        allow read: if isSignedIn();
         allow create: if isSignedIn();
+        allow update, delete: if isAdmin();
+      }
+      
+      // Fallback untuk sub-koleksi lainnya
+      match /{allSubcollections=**} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
       }
     }
 
@@ -70,6 +91,6 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
-    // Deployment Trigger Comment: Force Rules Update for Automation Features
+    // Deployment Trigger Comment: Explicitly defining fee_rules and settings paths to resolve list/get permission errors.
   }
 }

@@ -3,39 +3,56 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BRICASHFLOW SECURITY RULES - FINAL SIMPLIFICATION
-     * Menggunakan wildcard rekursif untuk memastikan semua sub-koleksi operasional 
-     * (fee_rules, automation, transactions, cash_accounts) dapat diakses tanpa hambatan.
+     * BRICASHFLOW SECURITY RULES - EXPLICIT STRUCTURE
+     * Aturan dibuat eksplisit per jalur untuk menghindari ambiguitas pada operasi 'list'.
      */
 
-    // Helper: Cek apakah user sudah login
     function isSignedIn() {
       return request.auth != null;
     }
 
     // --- Profil User ---
     match /users/{userId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow read, write: if isSignedIn() && (request.auth.uid == userId || request.auth.token.email.endsWith('@admin.com'));
       allow list: if isSignedIn();
     }
 
-    // --- Data Agen & Operasional ---
-    // Aturan ini mencakup /agent_accounts/{agentId} dan semua sub-koleksinya
-    match /agent_accounts/{agentId}/{allData=**} {
-      // Izinkan baca untuk semua anggota agen agar automasi berjalan lancar
+    // --- Data Agen (Level Induk) ---
+    match /agent_accounts/{agentId} {
       allow read: if isSignedIn();
-      
-      // Izinkan tulis untuk anggota agen
-      // Catatan: Di lingkungan produksi, role check (admin/kasir) idealnya dilakukan 
-      // melalui custom claims atau pengecekan dokumen profil yang lebih ketat.
       allow write: if isSignedIn();
+
+      // --- Sub-koleksi: Akun Kas ---
+      match /cash_accounts/{id} {
+        allow read, write: if isSignedIn();
+      }
+
+      // --- Sub-koleksi: Transaksi ---
+      match /transactions/{id} {
+        allow read, write: if isSignedIn();
+      }
+
+      // --- Sub-koleksi: Aturan Automasi ---
+      match /transfer_automation/{id} {
+        allow read, write: if isSignedIn();
+      }
+
+      // --- Sub-koleksi: Tarif Jasa ---
+      match /fee_rules/{id} {
+        allow read, write: if isSignedIn();
+      }
+
+      // --- Sub-koleksi: Pengaturan ---
+      match /settings/{id} {
+        allow read, write: if isSignedIn();
+      }
     }
 
-    // --- Master Data ---
-    match /service_types/{serviceTypeId} {
-      allow read: if isSignedIn();
+    // Matcher cadangan untuk memastikan semua sub-path tercover
+    match /agent_accounts/{agentId}/{allSubcollections=**} {
+      allow read, write: if isSignedIn();
     }
 
-    // Deployment Trigger Comment: Memperbaiki isu 'method: list' pada sub-koleksi dengan perataan struktur rules.
+    // Deployment Trigger: Explicit path mapping for list/get operations.
   }
 }

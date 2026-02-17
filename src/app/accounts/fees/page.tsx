@@ -11,7 +11,7 @@ import {
   setDocumentNonBlocking,
   deleteDocumentNonBlocking
 } from "@/firebase"
-import { collection, doc, query, where, orderBy } from "firebase/firestore"
+import { collection, doc, query, where } from "firebase/firestore"
 import { 
   ArrowLeft, 
   Plus, 
@@ -21,11 +21,9 @@ import {
   History,
   AlertCircle,
   Save,
-  RefreshCw,
   X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { FeeRangeRule, FeeServiceType } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
@@ -61,16 +59,18 @@ export default function FeeManagementPage() {
   const { data: userProfile } = useDoc(userRef)
   const isAdmin = userProfile?.role === 'admin'
 
-  // Fetch Rules
+  // Fetch Rules - Removed OrderBy temporarily to avoid index issues
   const rulesQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(
       collection(db, "agent_accounts", SHARED_AGENT_ID, "fee_rules"),
-      where("serviceType", "==", activeTab),
-      orderBy("min", "asc")
+      where("serviceType", "==", activeTab)
     )
   }, [db, activeTab])
-  const { data: rules, isLoading } = useCollection<FeeRangeRule>(rulesQuery)
+  const { data: rawRules, isLoading } = useCollection<FeeRangeRule>(rulesQuery)
+
+  // Client-side sorting as a safer alternative to composite indexes
+  const rules = rawRules ? [...rawRules].sort((a, b) => a.min - b.min) : null
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('id-ID').format(val)
@@ -140,11 +140,10 @@ export default function FeeManagementPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#0a56a4] text-white">
-      {/* Header */}
       <header className="px-6 py-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-black">Tarif Jasa Transfer</h1>
+            <h1 className="text-2xl font-black">Tarif Jasa</h1>
           </div>
           <Button 
             variant="outline" 
@@ -154,9 +153,7 @@ export default function FeeManagementPage() {
             Kembali
           </Button>
         </div>
-        <p className="text-sm opacity-80">Otomatis isi biaya layanan di transfer</p>
         
-        {/* Service Tabs */}
         <div className="flex bg-black/20 p-1 rounded-2xl gap-1">
           {SERVICE_TABS.map(tab => (
             <button
@@ -180,8 +177,6 @@ export default function FeeManagementPage() {
       </header>
 
       <main className="flex-1 p-5 space-y-6 max-w-2xl mx-auto w-full pb-24">
-        
-        {/* Input Card */}
         <div className="bg-white/10 backdrop-blur-md rounded-[2.5rem] p-6 border border-white/10 space-y-5">
           <h3 className="text-xs font-bold uppercase tracking-widest opacity-80">
             {editingId ? "Edit Rentang" : "Tambah Rentang"}
@@ -262,32 +257,20 @@ export default function FeeManagementPage() {
               className="flex-[2] h-12 bg-white text-[#0a56a4] hover:bg-white/90 font-black rounded-xl text-sm gap-2"
             >
               {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
-              {editingId ? "Simpan Perubahan" : "Tambah"}
+              {editingId ? "Simpan" : "Tambah"}
             </Button>
           </div>
         </div>
 
-        {/* List Card */}
         <div className="bg-white rounded-[2.5rem] text-[#333] overflow-hidden shadow-2xl">
-          <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="text-sm font-black uppercase tracking-widest text-[#0a56a4]">Daftar Rentang</h3>
-            <button 
-              onClick={() => {
-                if(confirm("Hapus semua tarif untuk layanan ini?")) {
-                  rules?.forEach(r => deleteDocumentNonBlocking(doc(db, "agent_accounts", SHARED_AGENT_ID, "fee_rules", r.id)))
-                }
-              }}
-              className="text-[10px] font-bold text-red-500 uppercase tracking-widest px-3 py-1 bg-red-50 rounded-lg"
-            >
-              Reset
-            </button>
+          <div className="p-6 border-b border-gray-100">
+            <h3 className="text-sm font-black uppercase tracking-widest text-[#0a56a4]">Daftar Tarif {activeTab.replace('-', ' ')}</h3>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left">
               <thead>
                 <tr className="bg-gray-50 text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                  <th className="px-6 py-4">No</th>
                   <th className="px-6 py-4">Min</th>
                   <th className="px-6 py-4">Max</th>
                   <th className="px-6 py-4 text-[#0a56a4]">Jasa</th>
@@ -297,29 +280,22 @@ export default function FeeManagementPage() {
               <tbody className="divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center">
+                    <td colSpan={4} className="px-6 py-12 text-center">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#0a56a4]" />
                     </td>
                   </tr>
                 ) : rules && rules.length > 0 ? (
-                  rules.map((rule, index) => (
+                  rules.map((rule) => (
                     <tr key={rule.id} className="hover:bg-blue-50/30 transition-colors">
-                      <td className="px-6 py-5 text-xs font-bold text-gray-400">{index + 1}</td>
                       <td className="px-6 py-5 text-sm font-medium">{formatCurrency(rule.min)}</td>
                       <td className="px-6 py-5 text-sm font-medium">{formatCurrency(rule.max)}</td>
                       <td className="px-6 py-5 text-sm font-black text-[#0a56a4]">{formatCurrency(rule.fee)}</td>
                       <td className="px-6 py-5">
                         <div className="flex items-center justify-center gap-2">
-                          <button 
-                            onClick={() => startEdit(rule)}
-                            className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-all"
-                          >
+                          <button onClick={() => startEdit(rule)} className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button 
-                            onClick={() => handleDelete(rule.id)}
-                            className="p-2 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg transition-all"
-                          >
+                          <button onClick={() => handleDelete(rule.id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -328,7 +304,7 @@ export default function FeeManagementPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-6 py-20 text-center opacity-30">
+                    <td colSpan={4} className="px-6 py-20 text-center opacity-30">
                       <History className="w-10 h-10 mx-auto mb-3" />
                       <p className="text-xs font-bold uppercase tracking-widest">Belum ada tarif</p>
                     </td>

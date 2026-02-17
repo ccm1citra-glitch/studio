@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BRICASHFLOW SECURITY RULES - PROTOTYPING MODE
+     * BRICASHFLOW SECURITY RULES
      */
 
     // --- Helper Functions ---
@@ -12,25 +12,22 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function getUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function belongsToAgent(agentId) {
-      return isSignedIn() && getUserData().agentAccountId == agentId;
-    }
-
     function isAdmin() {
-      let data = getUserData();
-      return isSignedIn() && data != null && data.role == 'admin';
+      let path = getUserPath();
+      return isSignedIn() && exists(path) && get(path).data.role == 'admin';
     }
 
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
+    function belongsToAgent(agentId) {
+      let path = getUserPath();
+      return isSignedIn() && exists(path) && get(path).data.agentAccountId == agentId;
     }
 
     // --- Collection Rules ---
@@ -38,57 +35,49 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if isSignedIn();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     match /agent_accounts/{agentAccountId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
+      // Izinkan semua pengguna yang masuk untuk melihat akun agen (Prototyping)
+      allow get, list: if isSignedIn();
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (isAdmin() || belongsToAgent(agentAccountId));
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && belongsToAgent(agentAccountId);
 
-      // Rule for settings sub-collection (Automation Config)
-      match /settings/{settingId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
-      }
-
-      // Rule for transfer automation rules
-      match /transfer_automation/{ruleId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
-      }
-
-      // Rule for fee range rules
+      // Aturan untuk semua sub-koleksi operasional
+      
       match /fee_rules/{ruleId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if isAdmin() && belongsToAgent(agentAccountId);
+        allow read: if isSignedIn();
+        allow write: if isAdmin() && belongsToAgent(agentAccountId);
+      }
+
+      match /transfer_automation/{ruleId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin() && belongsToAgent(agentAccountId);
+      }
+
+      match /settings/{settingId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin() && belongsToAgent(agentAccountId);
       }
       
-      // Rule for cash accounts sub-collection
       match /cash_accounts/{accountId} {
-        allow get, list: if isSignedIn();
-        allow create, update: if isAdmin() && belongsToAgent(agentAccountId);
-        allow delete: if isAdmin() && belongsToAgent(agentAccountId);
+        allow read: if isSignedIn();
+        allow write: if isAdmin() && belongsToAgent(agentAccountId);
       }
 
-      // Rule for transactions sub-collection
       match /transactions/{transactionId} {
-        allow get, list: if isSignedIn();
-        allow create: if isSignedIn() && request.resource.data.agentAccountId == agentAccountId;
-        allow update: if isSignedIn() && request.resource.data.agentAccountId == agentAccountId;
-        allow delete: if isAdmin();
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if isAdmin() && belongsToAgent(agentAccountId);
       }
     }
 
     match /service_types/{serviceTypeId} {
-      allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
   }
 }

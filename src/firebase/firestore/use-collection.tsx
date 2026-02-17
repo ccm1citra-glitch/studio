@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -42,8 +41,6 @@ export interface InternalQuery extends Query<DocumentData> {
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
  * Handles nullable references/queries.
- * 
- * IMPORTANT! YOU MUST MEMOIZE the inputted memoizedTargetRefOrQuery using useMemoFirebase.
  */
 export function useCollection<T = any>(
     memoizedTargetRefOrQuery: ((CollectionReference<DocumentData> | Query<DocumentData>) & {__memo?: boolean})  | null | undefined,
@@ -66,14 +63,6 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    // Ensure we have a valid auth context before starting onSnapshot to avoid immediate permission errors
-    // although the query memo should already handle this.
-    const auth = getAuth();
-    if (!auth.currentUser && !localStorage.getItem('bc_auth_hint')) {
-       // Wait for auth hint or user before attempting query
-       return;
-    }
-
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -85,14 +74,14 @@ export function useCollection<T = any>(
         setError(null);
         setIsLoading(false);
       },
-      (error: FirestoreError) => {
+      (err: FirestoreError) => {
         let path = 'unknown';
         try {
           if (memoizedTargetRefOrQuery.type === 'collection') {
             path = (memoizedTargetRefOrQuery as CollectionReference).path;
           } else {
             const internalQuery = memoizedTargetRefOrQuery as unknown as InternalQuery;
-            path = internalQuery._query?.path?.canonicalString?.() || 'query';
+            path = internalQuery._query?.path?.canonicalString?.() || internalQuery._query?.path?.toString?.() || 'query';
           }
         } catch (e) {
           path = 'error-retrieving-path';
@@ -101,11 +90,11 @@ export function useCollection<T = any>(
         const contextualError = new FirestorePermissionError({
           operation: 'list',
           path,
-        })
+        });
 
-        setError(contextualError)
-        setData(null)
-        setIsLoading(false)
+        setError(contextualError);
+        setData(null);
+        setIsLoading(false);
 
         errorEmitter.emit('permission-error', contextualError);
       }
@@ -115,7 +104,7 @@ export function useCollection<T = any>(
   }, [memoizedTargetRefOrQuery]);
 
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
-    throw new Error(memoizedTargetRefOrQuery + ' was not properly memoized using useMemoFirebase');
+    throw new Error('useCollection: memoizedTargetRefOrQuery was not properly memoized using useMemoFirebase');
   }
 
   return { data, isLoading, error };

@@ -33,3 +33,14 @@ export interface AgentAccount {
   name: string;
   totalBalance: number;
 }
+
+export interface TransferAutomationRule {
+  id: string;
+  agentAccountId: string;
+  sourceAccountId: string;
+  targetService: string;
+}
+
+export interface AutomationConfig {
+  isActive: boolean;
+}

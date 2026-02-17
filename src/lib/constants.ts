@@ -1,0 +1,18 @@
+
+export const MASTER_SERVICES = [
+  // Banks
+  "BRI", "BCA", "MANDIRI", "BNI", "BSI", "BTN", "DANAMON", "CIMB NIAGA", "PERMATA", 
+  "OCBC", "PANIN", "MAYBANK", "SEABANK", "BANK JAGO", "BANK NEO", "ALOBANK", 
+  "RAYA", "BLU", "BANK JATENG", "BANK JATIM", "BANK JABAR", "BANK DKI", "BANK SUMUT",
+  "LINE BANK", "BANK COMMONWEALTH", "BANK MEGA", "BANK BUKOPIN", "BANK MUAMALAT",
+  // E-Wallets
+  "DANA", "OVO", "GOPAY", "SHOPEEPAY", "LINKAJA", "I.SAKU", "SAKUKU", "ASTRAPAY",
+  // Multifinance & Billers
+  "FIF GROUP", "BAF", "ADIRA FINANCE", "OTO FINANCE", "WOM FINANCE", "AKULAKU", "KREDIVO",
+  // Marketplaces & Logistics
+  "TOKOPEDIA", "SHOPEE", "TIKTOK SHOP", "LAZADA", "SHOPEE XPRESS", "GRAB", "GOJEK",
+  // Virtual Accounts
+  "BRIVA", "VA BCA", "VA MANDIRI", "VA BNI", "VA PERMATA"
+].sort();
+
+export const FAVORITE_SERVICES = ["BRI", "BCA", "MANDIRI", "DANA", "GOPAY", "OVO", "SHOPEEPAY", "FIF GROUP"];

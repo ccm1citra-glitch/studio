@@ -59,6 +59,26 @@
         "agentAccountId": { "type": "string" }
       },
       "required": ["id", "email", "role", "agentAccountId"]
+    },
+    "TransferAutomationRule": {
+      "title": "TransferAutomationRule",
+      "type": "object",
+      "description": "Aturan pemetaan otomatis akun sumber ke bank tujuan.",
+      "properties": {
+        "id": { "type": "string" },
+        "sourceAccountId": { "type": "string" },
+        "targetService": { "type": "string" }
+      },
+      "required": ["id", "sourceAccountId", "targetService"]
+    },
+    "AutomationConfig": {
+      "title": "AutomationConfig",
+      "type": "object",
+      "description": "Konfigurasi status fitur automasi.",
+      "properties": {
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["isActive"]
     }
   },
   "auth": {
@@ -80,6 +100,14 @@
     "/agent_accounts/{agentAccountId}/transactions/{transactionId}": {
       "schema": "Transaction",
       "description": "Data mutasi transaksi harian."
+    },
+    "/agent_accounts/{agentAccountId}/transfer_automation/{ruleId}": {
+      "schema": "TransferAutomationRule",
+      "description": "Aturan automasi transfer harian."
+    },
+    "/agent_accounts/{agentAccountId}/settings/automation": {
+      "schema": "AutomationConfig",
+      "description": "Status aktif/mati fitur automasi."
     }
   }
 }

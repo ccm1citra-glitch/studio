@@ -29,7 +29,8 @@ import {
   Search,
   History,
   X,
-  Calendar
+  Calendar,
+  Zap
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccountForm } from "@/components/accounts/account-form"
@@ -144,94 +145,117 @@ export default function CashAccountsPage() {
       </header>
 
       <main className="flex-1 p-6 space-y-6">
-        <p className="text-xs text-muted-foreground px-2">Klik akun untuk melihat riwayat mutasi</p>
         
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 opacity-50">
-            <Loader2 className="w-8 h-8 animate-spin text-[#00bfa5]" />
-            <p className="mt-4 text-sm">Memuat akun...</p>
-          </div>
-        ) : accounts && accounts.length > 0 ? (
-          <div className="grid gap-4">
-            {accounts.map((account) => {
-              const Icon = getAccountIcon(account.type)
-              return (
-                <div 
-                  key={account.id}
-                  onClick={() => setViewingMutationAccount(account)}
-                  className="bg-[#1e1e1e] border border-white/5 p-5 rounded-3xl flex items-center justify-between group transition-all hover:border-[#00bfa5]/30 cursor-pointer active:scale-[0.98]"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className={cn(
-                      "w-12 h-12 rounded-2xl flex items-center justify-center",
-                      account.type === 'cash' ? "bg-[#00695c]/20 text-[#00bfa5]" : "bg-blue-500/10 text-blue-400"
-                    )}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-sm">{account.name}</h3>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">
-                        {account.type} {account.mdrRate ? `• MDR ${account.mdrRate * 100}%` : ''}
-                      </p>
-                      <p className="text-sm font-bold text-[#00bfa5] mt-1">
-                        {formatCurrency(account.balance)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {isAdmin && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                          <button className="p-2 hover:bg-white/5 rounded-full text-muted-foreground">
-                            <MoreVertical className="w-5 h-5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-[#1e1e1e] border-white/10 text-white rounded-2xl p-1 min-w-[140px]">
-                          <DropdownMenuItem 
-                            className="rounded-xl gap-2 focus:bg-white/5 focus:text-white"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setEditingAccount(account)
-                            }}
-                          >
-                            <Pencil className="w-4 h-4" />
-                            Edit Akun
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            className="rounded-xl gap-2 text-red-400 focus:bg-red-500/10 focus:text-red-400"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleDelete(account.id)
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            Hapus
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <div className="py-20 text-center space-y-4">
-            <div className="w-20 h-20 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto border border-white/5">
-              <Wallet className="w-10 h-10 text-muted-foreground/30" />
+        {isAdmin && (
+          <button 
+            onClick={() => router.push('/accounts/automation')}
+            className="w-full bg-[#00bfa5]/10 border border-[#00bfa5]/20 p-5 rounded-3xl flex items-center justify-between group transition-all hover:bg-[#00bfa5]/15"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-[#00bfa5] rounded-2xl flex items-center justify-center text-white shadow-[0_4px_12px_rgba(0,191,165,0.3)]">
+                <Zap className="w-6 h-6" />
+              </div>
+              <div className="text-left">
+                <h3 className="font-black text-sm text-[#00bfa5]">Automasi</h3>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest mt-0.5">Auto pilih bank tujuan</p>
+              </div>
             </div>
-            <div className="space-y-1">
-              <p className="font-bold">Belum Ada Akun Kas</p>
-              <p className="text-xs text-muted-foreground max-w-[200px] mx-auto">
-                {isAdmin 
-                  ? "Tambahkan akun kas baru (Bank, E-Wallet, atau Tunai) untuk mulai mencatat."
-                  : "Minta Administrator untuk menambahkan akun kas."}
-              </p>
+            <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+              <ArrowUpRight className="w-5 h-5 text-[#00bfa5]" />
             </div>
-          </div>
+          </button>
         )}
+
+        <div className="space-y-4">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1">Daftar Akun Kas</p>
+          
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-20 opacity-50">
+              <Loader2 className="w-8 h-8 animate-spin text-[#00bfa5]" />
+              <p className="mt-4 text-sm">Memuat akun...</p>
+            </div>
+          ) : accounts && accounts.length > 0 ? (
+            <div className="grid gap-4">
+              {accounts.map((account) => {
+                const Icon = getAccountIcon(account.type)
+                return (
+                  <div 
+                    key={account.id}
+                    onClick={() => setViewingMutationAccount(account)}
+                    className="bg-[#1e1e1e] border border-white/5 p-5 rounded-3xl flex items-center justify-between group transition-all hover:border-[#00bfa5]/30 cursor-pointer active:scale-[0.98]"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "w-12 h-12 rounded-2xl flex items-center justify-center",
+                        account.type === 'cash' ? "bg-[#00695c]/20 text-[#00bfa5]" : "bg-blue-500/10 text-blue-400"
+                      )}>
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-sm">{account.name}</h3>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">
+                          {account.type} {account.mdrRate ? `• MDR ${account.mdrRate * 100}%` : ''}
+                        </p>
+                        <p className="text-sm font-bold text-[#00bfa5] mt-1">
+                          {formatCurrency(account.balance)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <History className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {isAdmin && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                            <button className="p-2 hover:bg-white/5 rounded-full text-muted-foreground">
+                              <MoreVertical className="w-5 h-5" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="bg-[#1e1e1e] border-white/10 text-white rounded-2xl p-1 min-w-[140px]">
+                            <DropdownMenuItem 
+                              className="rounded-xl gap-2 focus:bg-white/5 focus:text-white"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setEditingAccount(account)
+                              }}
+                            >
+                              <Pencil className="w-4 h-4" />
+                              Edit Akun
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              className="rounded-xl gap-2 text-red-400 focus:bg-red-500/10 focus:text-red-400"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDelete(account.id)
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              Hapus
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="py-20 text-center space-y-4">
+              <div className="w-20 h-20 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto border border-white/5">
+                <Wallet className="w-10 h-10 text-muted-foreground/30" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold">Belum Ada Akun Kas</p>
+                <p className="text-xs text-muted-foreground max-w-[200px] mx-auto">
+                  {isAdmin 
+                    ? "Tambahkan akun kas baru (Bank, E-Wallet, atau Tunai) untuk mulai mencatat."
+                    : "Minta Administrator untuk menambahkan akun kas."}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </main>
 
       {/* Mutation History Sheet - Full Screen Minimalist */}

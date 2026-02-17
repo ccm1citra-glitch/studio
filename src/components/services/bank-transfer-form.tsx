@@ -12,10 +12,11 @@ import {
   Calculator,
   ChevronDown,
   X,
-  Plus
+  Plus,
+  Zap
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { CashAccount } from "@/lib/types"
+import { CashAccount, TransferAutomationRule, AutomationConfig } from "@/lib/types"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -31,8 +32,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useFirestore, useUser, updateDocumentNonBlocking } from "@/firebase"
-import { doc } from "firebase/firestore"
+import { useFirestore, useUser, updateDocumentNonBlocking, useCollection, useDoc, useMemoFirebase } from "@/firebase"
+import { doc, collection, query } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import {
   Dialog,
@@ -41,25 +42,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
-
-// Extended list of Banks, E-Wallets, Billers, and Marketplaces
-const MASTER_SERVICES = [
-  // Banks
-  "BRI", "BCA", "MANDIRI", "BNI", "BSI", "BTN", "DANAMON", "CIMB NIAGA", "PERMATA", 
-  "OCBC", "PANIN", "MAYBANK", "SEABANK", "BANK JAGO", "BANK NEO", "ALOBANK", 
-  "RAYA", "BLU", "BANK JATENG", "BANK JATIM", "BANK JABAR", "BANK DKI", "BANK SUMUT",
-  "LINE BANK", "BANK COMMONWEALTH", "BANK MEGA", "BANK BUKOPIN", "BANK MUAMALAT",
-  // E-Wallets
-  "DANA", "OVO", "GOPAY", "SHOPEEPAY", "LINKAJA", "I.SAKU", "SAKUKU", "ASTRAPAY",
-  // Multifinance & Billers
-  "FIF GROUP", "BAF", "ADIRA FINANCE", "OTO FINANCE", "WOM FINANCE", "AKULAKU", "KREDIVO",
-  // Marketplaces & Logistics
-  "TOKOPEDIA", "SHOPEE", "TIKTOK SHOP", "LAZADA", "SHOPEE XPRESS", "GRAB", "GOJEK",
-  // Virtual Accounts
-  "BRIVA", "VA BCA", "VA MANDIRI", "VA BNI", "VA PERMATA"
-].sort()
-
-const FAVORITE_SERVICES = ["BRI", "BCA", "MANDIRI", "DANA", "GOPAY", "OVO", "SHOPEEPAY", "FIF GROUP"]
+import { MASTER_SERVICES, FAVORITE_SERVICES } from "@/lib/constants"
 
 const formSchema = z.object({
   sourceAccountId: z.string().min(1, "Pilih sumber dana"),
@@ -91,6 +74,19 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
   const { toast } = useToast()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
+  // Automation Hooks
+  const rulesQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, "agent_accounts", agentAccountId, "transfer_automation"))
+  }, [db, agentAccountId])
+  const { data: automationRules } = useCollection<TransferAutomationRule>(rulesQuery)
+
+  const configRef = useMemoFirebase(() => {
+    if (!db) return null
+    return doc(db, "agent_accounts", agentAccountId, "settings", "automation")
+  }, [db, agentAccountId])
+  const { data: automationConfig } = useDoc<AutomationConfig>(configRef)
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -103,6 +99,17 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
       paymentAccountId: accounts.find(a => a.type === 'cash')?.id || "",
     }
   })
+
+  // Watch for Source Account changes to trigger automation
+  const watchSourceId = form.watch("sourceAccountId")
+  useEffect(() => {
+    if (automationConfig?.isActive && watchSourceId && automationRules) {
+      const rule = automationRules.find(r => r.sourceAccountId === watchSourceId)
+      if (rule) {
+        form.setValue("bankName", rule.targetService)
+      }
+    }
+  }, [watchSourceId, automationRules, automationConfig])
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('id-ID').format(val)
   const watchNominal = form.watch("nominal")
@@ -349,20 +356,21 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
         <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
           <DialogContent className="bg-[#1e1e1e] border-white/10 text-white rounded-[2rem] max-w-xs sm:max-w-sm border-none shadow-2xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle>Transaksi Sukses</DialogTitle>
-              <DialogDescription>Rincian status pengiriman dana nasabah.</DialogDescription>
+            <DialogHeader>
+              <DialogTitle className="text-xl font-bold text-center">Transaksi Sukses!</DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground text-center mt-2 leading-relaxed px-4">
+                Pencatatan mutasi untuk {values.bankName} berhasil disimpan ke sistem.
+              </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center py-6 text-center">
               <div className="w-16 h-16 bg-[#00bfa5]/10 rounded-full flex items-center justify-center text-[#00bfa5] mb-4">
                 <Check className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold">Transaksi Sukses!</h3>
-              <p className="text-xs text-muted-foreground mt-2 leading-relaxed px-4">Pencatatan mutasi untuk {values.bankName} berhasil disimpan ke sistem.</p>
+              <p className="text-sm font-bold">Ingin transaksi lagi?</p>
               
               <div className="w-full grid grid-cols-2 gap-3 mt-8 px-4">
                 <Button variant="outline" onClick={onClose} className="rounded-xl h-12 border-white/10 font-bold bg-white/5 hover:bg-white/10 text-white">Selesai</Button>
-                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold text-white">Lagi</Button>
+                <Button onClick={handleResetForm} className="rounded-xl h-12 bg-[#00bfa5] hover:bg-[#00bfa5]/90 font-bold text-white">Ya, Lagi</Button>
               </div>
             </div>
           </DialogContent>
@@ -424,9 +432,17 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
             {/* Destination Biller/Bank Selection */}
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Building2 className="w-4 h-4 text-[#00bfa5]" />
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Layanan Tujuan</h3>
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[#00bfa5]" />
+                  <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Layanan Tujuan</h3>
+                </div>
+                {automationConfig?.isActive && (
+                  <div className="flex items-center gap-1">
+                    <Zap className="w-3 h-3 text-[#00bfa5]" />
+                    <span className="text-[8px] font-bold text-[#00bfa5] uppercase">Auto-Pilih Aktif</span>
+                  </div>
+                )}
               </div>
               
               <FormField

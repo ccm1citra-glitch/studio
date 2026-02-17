@@ -59,7 +59,7 @@ export default function FeeManagementPage() {
   const { data: userProfile } = useDoc(userRef)
   const isAdmin = userProfile?.role === 'admin'
 
-  // Fetch Rules - Removed OrderBy temporarily to avoid index issues
+  // Fetch Rules - Removed OrderBy temporarily to avoid index issues which can manifest as permission errors
   const rulesQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(

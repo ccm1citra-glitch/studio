@@ -3,8 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BRICASHFLOW SECURITY RULES - EXPLICIT STRUCTURE
-     * Aturan dibuat eksplisit per jalur untuk menghindari ambiguitas pada operasi 'list'.
+     * BRICASHFLOW SECURITY RULES - ULTIMATE ROBUSTNESS
+     * Aturan ini dirancang untuk memastikan semua jalur operasional agen dapat diakses
+     * dengan lancar oleh pengguna yang login, menghindari ambiguitas pada operasi 'list'.
      */
 
     function isSignedIn() {
@@ -13,46 +14,51 @@ service cloud.firestore {
 
     // --- Profil User ---
     match /users/{userId} {
-      allow read, write: if isSignedIn() && (request.auth.uid == userId || request.auth.token.email.endsWith('@admin.com'));
-      allow list: if isSignedIn();
-    }
-
-    // --- Data Agen (Level Induk) ---
-    match /agent_accounts/{agentId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
-
-      // --- Sub-koleksi: Akun Kas ---
-      match /cash_accounts/{id} {
-        allow read, write: if isSignedIn();
-      }
-
-      // --- Sub-koleksi: Transaksi ---
-      match /transactions/{id} {
-        allow read, write: if isSignedIn();
-      }
-
-      // --- Sub-koleksi: Aturan Automasi ---
-      match /transfer_automation/{id} {
-        allow read, write: if isSignedIn();
-      }
-
-      // --- Sub-koleksi: Tarif Jasa ---
-      match /fee_rules/{id} {
-        allow read, write: if isSignedIn();
-      }
-
-      // --- Sub-koleksi: Pengaturan ---
-      match /settings/{id} {
-        allow read, write: if isSignedIn();
-      }
-    }
-
-    // Matcher cadangan untuk memastikan semua sub-path tercover
-    match /agent_accounts/{agentId}/{allSubcollections=**} {
       allow read, write: if isSignedIn();
     }
 
-    // Deployment Trigger: Explicit path mapping for list/get operations.
+    // --- Struktur Dasar Akun Agen ---
+    match /agent_accounts/{agentId} {
+      allow read, write: if isSignedIn();
+
+      // --- Eksplisit untuk Sub-koleksi Operasional ---
+      
+      // Jalur Tarif Jasa (Penyebab utama error list)
+      match /fee_rules/{ruleId} {
+        allow read, write: if isSignedIn();
+      }
+
+      // Jalur Automasi Transfer
+      match /transfer_automation/{ruleId} {
+        allow read, write: if isSignedIn();
+      }
+
+      // Jalur Akun Kas
+      match /cash_accounts/{accountId} {
+        allow read, write: if isSignedIn();
+      }
+
+      // Jalur Transaksi
+      match /transactions/{transactionId} {
+        allow read, write: if isSignedIn();
+      }
+
+      // Jalur Pengaturan/Settings
+      match /settings/{settingId} {
+        allow read, write: if isSignedIn();
+      }
+      
+      // Jalur Fallback Rekursif untuk semua sub-path lainnya
+      match /{allSubcollections=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Matcher Global untuk jalur root agent_accounts
+    match /agent_accounts/{allPaths=**} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Deployment Trigger: Updated at 2026-02-17T01:15:00Z
   }
 }

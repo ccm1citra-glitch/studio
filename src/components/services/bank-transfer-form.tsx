@@ -48,7 +48,8 @@ const INDONESIAN_BANKS = [
   "OCBC", "PANIN", "MAYBANK", "SEABANK", "BANK JAGO", "BANK NEO", "ALOBANK", 
   "RAYA", "BLU", "BANK JATENG", "BANK JATIM", "BANK JABAR", "BANK DKI", "BANK SUMUT",
   "BANK SULSELBAR", "BANK KALBAR", "BANK KALSEL", "BANK KALTIMTARA", "BANK NAGARI",
-  "BANK RIAU KEPRI", "BANK NTB SYARIAH", "BANK PAPUA", "BANK MALUKU", "BANK BENGKULU"
+  "BANK RIAU KEPRI", "BANK NTB SYARIAH", "BANK PAPUA", "BANK MALUKU", "BANK BENGKULU",
+  "LINE BANK", "BANK COMMONWEALTH", "BANK MEGA", "BANK BUKOPIN", "BANK MUAMALAT"
 ].sort()
 
 const FAVORITE_BANKS = ["BRI", "BCA", "MANDIRI", "BNI", "BSI", "SEABANK", "BANK JAGO", "BANK NEO"]
@@ -73,7 +74,7 @@ interface BankTransferFormProps {
 
 export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTransferFormProps) {
   const [step, setStep] = useState<'input' | 'confirm'>('input')
-  const [isSearchingAccount, setIsSearchingAccount] = useState<string | null>(null) // 'source', 'payment', or 'bank'
+  const [isSearchingAccount, setIsSearchingAccount] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
   const [isSaving, setIsSaving] = useState(false)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
@@ -103,7 +104,13 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
   useEffect(() => {
     if (isSearchingAccount) {
-      setTimeout(() => searchInputRef.current?.focus(), 150)
+      const timer = setTimeout(() => {
+        if (searchInputRef.current) {
+          searchInputRef.current.focus()
+          searchInputRef.current.click()
+        }
+      }, 200)
+      return () => clearTimeout(timer)
     }
   }, [isSearchingAccount])
 
@@ -115,7 +122,10 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
     const sourceAcc = accounts.find(a => a.id === values.sourceAccountId)
     const paymentAcc = accounts.find(a => a.id === values.paymentAccountId)
 
-    if (!sourceAcc || !paymentAcc) return
+    if (!sourceAcc || !paymentAcc) {
+      setIsSaving(false)
+      return
+    }
 
     try {
       const totalOutflow = values.nominal + values.bankFee
@@ -167,7 +177,6 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
     setShowSuccessDialog(false)
   }
 
-  // Filter accounts or banks
   const filteredItems = isSearchingAccount === 'bank' 
     ? INDONESIAN_BANKS.filter(b => b.toLowerCase().includes(searchTerm.toLowerCase()))
     : accounts.filter(acc => 
@@ -177,20 +186,21 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
   if (isSearchingAccount) {
     return (
-      <div className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col">
+      <div className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col pointer-events-auto">
         <div className="px-6 py-4 flex items-center gap-4 bg-[#0a0a0a] border-b border-white/5">
           <button onClick={() => { setIsSearchingAccount(null); setSearchTerm(""); }} className="p-1.5 hover:bg-white/5 rounded-full">
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className="w-6 h-6 text-white/70" />
           </button>
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
               placeholder={isSearchingAccount === 'bank' ? "Ketik nama bank..." : "Ketik nama akun..."}
-              className="w-full h-12 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 text-white focus:outline-none focus:border-[#00bfa5]/50"
+              className="w-full h-12 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 text-white focus:outline-none focus:border-[#00bfa5]/50 pointer-events-auto"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              autoComplete="off"
             />
           </div>
         </div>
@@ -200,6 +210,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               (filteredItems as string[]).map(bank => (
                 <button
                   key={bank}
+                  type="button"
                   onClick={() => {
                     form.setValue('bankName', bank)
                     setIsSearchingAccount(null)
@@ -215,6 +226,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               (filteredItems as CashAccount[]).map(acc => (
                 <button
                   key={acc.id}
+                  type="button"
                   onClick={() => {
                     if (isSearchingAccount === 'source') form.setValue('sourceAccountId', acc.id)
                     else form.setValue('paymentAccountId', acc.id)
@@ -329,7 +341,6 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
 
   return (
     <div className="fixed inset-0 z-[60] bg-[#0a0a0a] flex flex-col overflow-hidden text-white">
-      {/* Mini Header */}
       <div className="px-6 py-4 flex items-center justify-between border-b border-white/5 bg-[#0a0a0a]/90 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <button onClick={onClose} className="p-1.5 hover:bg-white/5 rounded-full">
@@ -343,10 +354,9 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
         <Form {...form}>
           <form className="max-w-md mx-auto p-5 space-y-4 pb-24">
             
-            {/* 1. Sumber & Metode - Digabung agar hemat ruang */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase ml-1">Pake Saldo Apa?</FormLabel>
+                <span className="text-[9px] font-bold text-muted-foreground uppercase ml-1 block">Pake Saldo Apa?</span>
                 <button
                   type="button"
                   onClick={() => setIsSearchingAccount('source')}
@@ -361,7 +371,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                 </button>
               </div>
               <div className="space-y-1.5">
-                <FormLabel className="text-[9px] font-bold text-muted-foreground uppercase ml-1">Nasabah Bayar Ke</FormLabel>
+                <span className="text-[9px] font-bold text-muted-foreground uppercase ml-1 block">Nasabah Bayar Ke</span>
                 <button
                   type="button"
                   onClick={() => setIsSearchingAccount('payment')}
@@ -377,7 +387,6 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               </div>
             </div>
 
-            {/* 2. Detail Tujuan */}
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <Building2 className="w-4 h-4 text-[#00bfa5]" />
@@ -422,6 +431,7 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
                         <X className="w-3 h-3 text-[#00bfa5] cursor-pointer" onClick={() => field.onChange("")} />
                       </div>
                     )}
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -445,7 +455,6 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               />
             </div>
 
-            {/* 3. Kalkulator Dana */}
             <div className="bg-[#1e1e1e] rounded-2xl p-4 border border-white/5 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <Calculator className="w-4 h-4 text-[#00bfa5]" />
@@ -524,7 +533,6 @@ export function BankTransferForm({ accounts, agentAccountId, onClose }: BankTran
               </div>
             </div>
 
-            {/* Total Section - Compact & Highlighted */}
             <div className="p-4 bg-[#00bfa5]/10 border border-[#00bfa5]/20 rounded-2xl flex items-center justify-between">
               <div>
                 <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Total Bayar Nasabah</p>
